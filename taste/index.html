@@ -150,7 +150,7 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     .mode-btn:first-child { border-top: 0; }
     .mode-btn:hover { background: #545454; }
     .mode-btn.is-active { background: var(--taste-well); color: #f2f2f2; box-shadow: inset 0 1px 2px rgba(0,0,0,.45); }
-    .pit-btn { position: relative; height: 21px; border: 1px solid #242424; background: var(--taste-control); color: #dcdcdc; font: 600 11px/1 var(--taste-sans); cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; overflow: hidden; }
+    .pit-btn { position: relative; height: 21px; border: 1px solid #242424; background: var(--taste-control); color: #dcdcdc; font: 600 11px/1 var(--taste-sans); cursor: pointer; display: grid; place-items: center; padding: 0 8px; overflow: hidden; text-align: center; }
     .pit-btn.is-on { background: #3b3214; border-color: #7c6412; color: #ffd43b; }
     .pit-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(82, 208, 0, .34); pointer-events: none; }
     .pit-btn > span:not(.pit-fill) { position: relative; z-index: 1; }
@@ -235,7 +235,7 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
           <button class="mode-btn is-active" data-mode="Match" type="button">Match</button>
           <button class="mode-btn" data-mode="Test" type="button">Test</button>
         </div>
-        <button class="pit-btn" type="button" data-sig-pit><span class="pit-fill" data-sig-pfill></span><span data-sig-pit-lbl>Pit Safe</span><span data-sig-pit-state>OFF</span></button>
+        <button class="pit-btn" type="button" data-sig-pit><span class="pit-fill" data-sig-pfill></span><span data-sig-pit-lbl>Pit Safe</span></button>
         <div class="safety-stack">
           <div class="rocker">
             <button class="rock-btn rock-en" type="button">Enable</button>
@@ -339,7 +339,7 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     .mode-btn:first-child { border-top: 0; }
     .mode-btn:hover { background: #545454; }
     .mode-btn.is-active { background: var(--taste-well); color: #f2f2f2; box-shadow: inset 0 1px 2px rgba(0,0,0,.45); }
-    .pit-btn { position: relative; height: 21px; border: 1px solid #242424; background: var(--taste-control); color: #dcdcdc; font: 600 11px/1 var(--taste-sans); cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; overflow: hidden; }
+    .pit-btn { position: relative; height: 21px; border: 1px solid #242424; background: var(--taste-control); color: #dcdcdc; font: 600 11px/1 var(--taste-sans); cursor: pointer; display: grid; place-items: center; padding: 0 8px; overflow: hidden; text-align: center; }
     .pit-btn.is-on { background: #3b3214; border-color: #7c6412; color: #ffd43b; }
     .pit-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(82, 208, 0, .34); pointer-events: none; }
     .pit-btn > span:not(.pit-fill) { position: relative; z-index: 1; }
@@ -487,7 +487,7 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
             <button class="mode-btn is-active" data-mode="Match" type="button">Match</button>
             <button class="mode-btn" data-mode="Test" type="button">Test</button>
           </div>
-          <button class="pit-btn" type="button" data-pit><span class="pit-fill" data-pfill></span><span data-pit-lbl>Pit Safe</span><span data-pit-state>OFF</span></button>
+          <button class="pit-btn" type="button" data-pit><span class="pit-fill" data-pfill></span><span data-pit-lbl>Pit Safe</span></button>
           <div class="safety-stack">
             <div class="rocker">
               <button class="rock-btn rock-en" type="button">Enable</button>
@@ -717,7 +717,7 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     .m:first-child { border-top: 0; }
     .m:hover { background: #555; }
     .m.on { background: var(--taste-well); color: #fff; box-shadow: inset 0 1px 2px rgba(0,0,0,.45); }
-    .pit { position: relative; height: 26px; border: 1px solid #7c6412; background: #3b3214; color: #ffd43b; font: 600 12px var(--taste-sans); display: flex; justify-content: space-between; align-items: center; padding: 0 9px; cursor: pointer; overflow: hidden; }
+    .pit { position: relative; height: 26px; border: 1px solid #7c6412; background: #3b3214; color: #ffd43b; font: 600 12px var(--taste-sans); display: grid; place-items: center; padding: 0 9px; cursor: pointer; overflow: hidden; text-align: center; }
     .pit-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(82, 208, 0, .35); pointer-events: none; }
     .pit > span:not(.pit-bar) { position: relative; z-index: 1; }
     .rock { display: grid; grid-template-columns: 1fr 1fr; height: 44px; border: 1px solid #242424; }
@@ -739,7 +739,7 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
         <button class="m" type="button">Autonomous</button>
         <button class="m" type="button">Test</button>
       </div>
-      <button class="pit" type="button" data-demo-pit><span class="pit-bar" data-demo-pbar></span><span data-demo-ptxt>Pit Safe · Hold 3.0s to Remove</span><span>ON</span></button>
+      <button class="pit" type="button" data-demo-pit><span class="pit-bar" data-demo-pbar></span><span data-demo-ptxt>Pit Safe · Hold 3.0s to Remove</span></button>
     </div>
     <div class="card">
       <div class="lbl">Safety rockers &amp; 5.0s hold-to-clear E-Stop</div>
@@ -1062,7 +1062,6 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     const pitBtn = root.querySelector(opts.pitSel)
     const pfill = root.querySelector(opts.pfillSel)
     const pitLbl = root.querySelector(opts.pitLblSel)
-    const pitState = root.querySelector(opts.pitStateSel)
     const estopBtn = root.querySelector(opts.estopSel)
     const efill = root.querySelector(opts.efillSel)
     const elbl = root.querySelector(opts.elblSel)
@@ -1091,8 +1090,7 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
       pitBtn.classList.toggle('is-on', pitSafe)
       if (!pitStart) {
         pfill.style.width = '0%'
-        pitLbl.textContent = 'Pit Safe'
-        pitState.textContent = pitSafe ? 'HOLD 3s' : 'OFF'
+        pitLbl.textContent = pitSafe ? 'Pit Safe · Hold 3s' : 'Pit Safe'
       }
       estopBtn.classList.toggle('is-latched', estop)
       if (!estop) { efill.style.width = '0%'; elbl.textContent = 'E-Stop' }
@@ -1151,8 +1149,7 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
         if (!pitStart) return
         const pct = Math.min(1, (now - pitStart) / 3000)
         pfill.style.width = `${(pct * 100).toFixed(1)}%`
-        pitLbl.textContent = `Hold ${(3 - pct * 3).toFixed(1)}s`
-        pitState.textContent = 'WAIT'
+        pitLbl.textContent = `Removing ${(3 - pct * 3).toFixed(1)}s`
         if (pct >= 1) {
           pitStart = 0; pitSafe = false
           pushLog('Pit Safe removed after 3.0s continuous hold')
@@ -1263,7 +1260,7 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
   }
 
   taste.setup('signature', (root) => wireClassicCore(root, {
-    pitSel: '[data-sig-pit]', pfillSel: '[data-sig-pfill]', pitLblSel: '[data-sig-pit-lbl]', pitStateSel: '[data-sig-pit-state]',
+    pitSel: '[data-sig-pit]', pfillSel: '[data-sig-pfill]', pitLblSel: '[data-sig-pit-lbl]',
     estopSel: '[data-sig-estop]', efillSel: '[data-sig-efill]', elblSel: '[data-sig-elbl]',
     statusSel: '[data-sig-status]', tlblSel: '[data-sig-tlbl]', timeSel: '[data-sig-time]',
     barSel: '[data-sig-bar]', pautoSel: '[data-sig-pauto]', pcrewSel: '[data-sig-pcrew]'
@@ -1383,7 +1380,7 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     let estops = 0
     const estopCnt = root.querySelector('[data-estop-cnt]')
     const cleanupCore = wireClassicCore(root, {
-      pitSel: '[data-pit]', pfillSel: '[data-pfill]', pitLblSel: '[data-pit-lbl]', pitStateSel: '[data-pit-state]',
+      pitSel: '[data-pit]', pfillSel: '[data-pfill]', pitLblSel: '[data-pit-lbl]',
       estopSel: '[data-estop]', efillSel: '[data-efill]', elblSel: '[data-elbl]',
       statusSel: '[data-status-txt]', tlblSel: '[data-tlbl]', timeSel: '[data-elapsed]',
       barSel: '[data-bar]', pautoSel: '[data-pauto]', pcrewSel: '[data-pcrew]',
