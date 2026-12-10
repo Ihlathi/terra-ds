@@ -189,9 +189,6 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     .bottom-ops { display: grid; gap: 5px; }
     .op-row { display: grid; grid-template-columns: 1fr 94px; align-items: center; gap: 8px; font-size: 12.5px; }
     .op-row > span:first-child { text-align: right; color: #dcdcdc; }
-    .link-pill { height: 23px; width: 94px; background: var(--taste-well); border: 1px solid #242424; padding: 0 6px; display: flex; align-items: center; gap: 5px; font-size: 11px; color: #e2e2e2; white-space: nowrap; overflow: hidden; }
-    .link-dot { width: 7px; height: 7px; border-radius: 50%; background: #4cff00; flex: none; }
-    .link-dot.a { background: var(--taste-accent); }
     .sel-wrap { position: relative; display: inline-block; width: 94px; height: 23px; }
     .sel-wrap svg { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); pointer-events: none; }
     .station-sel { appearance: none; -webkit-appearance: none; height: 23px; width: 100%; background: var(--taste-panel); color: #e6e6e6; border: 1px solid #242424; font: 400 11.5px var(--taste-sans); padding: 0 18px 0 6px; cursor: pointer; }
@@ -262,8 +259,8 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
         </div>
         <div class="bottom-ops">
           <div class="op-row">
-            <span>Link</span>
-            <div class="link-pill"><i class="link-dot"></i><span>5 GHz · -54</span></div>
+            <span>5 GHz Link</span>
+            <div class="bar-track"><div class="bar-fill green" style="width:82%"></div></div>
           </div>
           <div class="op-row">
             <span>Discipline</span>
@@ -378,9 +375,6 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     .bottom-ops { display: grid; gap: 5px; }
     .op-row { display: grid; grid-template-columns: 1fr 94px; align-items: center; gap: 8px; font-size: 12.5px; }
     .op-row > span:first-child { text-align: right; color: #dcdcdc; }
-    .link-pill { height: 23px; width: 94px; background: var(--taste-well); border: 1px solid #242424; padding: 0 6px; display: flex; align-items: center; gap: 5px; font-size: 11px; color: #e2e2e2; white-space: nowrap; overflow: hidden; }
-    .link-dot { width: 7px; height: 7px; border-radius: 50%; background: #4cff00; flex: none; }
-    .link-dot.a { background: var(--taste-accent); }
     .sel-wrap { position: relative; display: inline-block; width: 100%; height: 23px; }
     .sel-wrap svg { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); pointer-events: none; }
     .station-sel, .dark-sel { appearance: none; -webkit-appearance: none; height: 23px; width: 100%; background: var(--taste-panel); color: #e6e6e6; border: 1px solid #242424; font: 400 11.5px var(--taste-sans); padding: 0 18px 0 6px; cursor: pointer; }
@@ -514,8 +508,8 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
           </div>
           <div class="bottom-ops">
             <div class="op-row">
-              <span>Link</span>
-              <div class="link-pill" data-op-link><i class="link-dot"></i><span>5 GHz · -54</span></div>
+              <span data-op-link-lbl>5 GHz Link</span>
+              <div class="bar-track"><div class="bar-fill green" data-op-link-bar style="width:82%"></div></div>
             </div>
             <div class="op-row">
               <span>Discipline</span>
@@ -1325,7 +1319,8 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     const d5g = root.querySelector('[data-d-5g]')
     const d24g = root.querySelector('[data-d-24g]')
     const dteth = root.querySelector('[data-d-teth]')
-    const opLink = root.querySelector('[data-op-link]')
+    const opLinkLbl = root.querySelector('[data-op-link-lbl]')
+    const opLinkBar = root.querySelector('[data-op-link-bar]')
     const autoDisChk = root.querySelector('#c-autodis')
 
     const syncLink = () => {
@@ -1339,10 +1334,10 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
       diagLink.textContent = isTether ? 'Slack Tether' : `${v}${fbOn ? ' (Auto-Fallback)' : ''}`
       pwrLink.textContent = v.replace(' Wi-Fi', '')
       pwrFb.textContent = isTether ? 'N/A' : (fbOn ? 'Armed' : 'Off')
-      if (opLink) {
-        const dotCls = isTether ? 'link-dot a' : 'link-dot'
-        const txt = isTether ? 'Tether' : (v === '5 GHz Wi-Fi' ? '5 GHz · -54' : '2.4G · -61')
-        opLink.innerHTML = `<i class="${dotCls}"></i><span>${txt}</span>`
+      if (opLinkLbl && opLinkBar) {
+        opLinkLbl.textContent = isTether ? 'Slack Tether' : (v === '5 GHz Wi-Fi' ? '5 GHz Link' : '2.4 GHz Link')
+        opLinkBar.style.width = isTether ? '100%' : (v === '5 GHz Wi-Fi' ? '82%' : '68%')
+        opLinkBar.className = isTether || v === '5 GHz Wi-Fi' ? 'bar-fill green' : 'bar-fill'
       }
     }
     linkSel.addEventListener('change', () => { syncLink(); pushLog(`Control Link -> ${linkSel.value}`) })
