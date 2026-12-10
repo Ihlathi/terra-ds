@@ -37,7 +37,7 @@
 <body>
 <!--
 PROPOSED TASTE · ASME SDC Driver Station (Classic)
-Base:     taste/frc-driver-station/index.html · 1:1 LabVIEW docked geometry updated for ASME SDC PODIUM
+Base:     taste/inspiration/frc-driver-station/index.html · 1:1 LabVIEW docked geometry updated for ASME SDC PODIUM
 Feels:    ultra-dense industrial LabVIEW instrument strip; flat charcoal panels on recessed wells with zero-blur bevels and instant LEDs
 Rules:    - Ink #e8e8e8 / #a5a5a5 on #2a2a2a ground and #464646 panels; recessed wells and active toggles drop to #2d2d2d
           - Type: system sans 400 at 13/16 controls, 12/16 logs, 22/24 tabular digits for Time Left; 700 at 14.5/18 for safety rockers
@@ -152,8 +152,8 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     .mode-btn.is-active { background: var(--taste-well); color: #f2f2f2; box-shadow: inset 0 1px 2px rgba(0,0,0,.45); }
     .pit-btn { position: relative; height: 21px; border: 1px solid #242424; background: var(--taste-control); color: #dcdcdc; font: 600 11px/1 var(--taste-sans); cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; overflow: hidden; }
     .pit-btn.is-on { background: #3b3214; border-color: #7c6412; color: #ffd43b; }
-    .pit-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(82, 208, 0, .32); pointer-events: none; }
-    .pit-btn > span { position: relative; z-index: 1; }
+    .pit-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(82, 208, 0, .34); pointer-events: none; }
+    .pit-btn > span:not(.pit-fill) { position: relative; z-index: 1; }
     .safety-stack { display: grid; gap: 3px; }
     .rocker { display: grid; grid-template-columns: 1fr 1fr; height: 37px; border: 1px solid #242424; border-radius: 2px; overflow: hidden; }
     .rock-btn { border: 0; font: 700 14px/1 var(--taste-sans); cursor: pointer; background: var(--taste-control); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
@@ -171,8 +171,12 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     .timer-blk { display: grid; gap: 4px; }
     .kv-top { display: flex; align-items: baseline; justify-content: space-between; font-size: 13px; }
     .elapsed { font-size: 22px; line-height: 23px; color: #ececec; }
-    .match-bar { display: grid; grid-template-columns: 30fr 120fr; gap: 2px; height: 7px; background: #262626; border: 1px solid #1d1d1d; padding: 1px; cursor: pointer; }
-    .mb-seg { position: relative; background: #323232; overflow: hidden; }
+    .elapsed.is-overtime { color: var(--taste-amber); }
+    .match-bar { display: grid; grid-template-columns: 30fr 3px 120fr; height: 11px; background: #262626; border: 1px solid #1d1d1d; padding: 1px; cursor: pointer; }
+    .mb-seg { position: relative; overflow: hidden; }
+    .mb-auto { background: rgba(0, 200, 255, .15); }
+    .mb-crew { background: rgba(82, 208, 0, .15); }
+    .mb-div { background: #e8e8e8; }
     .mb-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; }
     .mb-auto .mb-fill { background: var(--taste-accent); }
     .mb-crew .mb-fill { background: var(--taste-green); }
@@ -185,10 +189,9 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     .bottom-ops { display: grid; gap: 5px; }
     .op-row { display: grid; grid-template-columns: 1fr 94px; align-items: center; gap: 8px; font-size: 12.5px; }
     .op-row > span:first-child { text-align: right; color: #dcdcdc; }
-    .win-group { display: grid; grid-template-columns: 1fr 1fr; height: 23px; border: 1px solid #242424; }
-    .win-btn { border: 0; background: var(--taste-control); color: #9c9c9c; display: grid; place-items: center; cursor: pointer; padding: 0; }
-    .win-btn + .win-btn { border-left: 1px solid #242424; }
-    .win-btn.is-active { background: var(--taste-well); color: #d8d8d8; box-shadow: inset 0 1px 2px rgba(0,0,0,.45); }
+    .link-pill { height: 23px; width: 94px; background: var(--taste-well); border: 1px solid #242424; padding: 0 6px; display: flex; align-items: center; gap: 5px; font-size: 11px; color: #e2e2e2; white-space: nowrap; overflow: hidden; }
+    .link-dot { width: 7px; height: 7px; border-radius: 50%; background: #4cff00; flex: none; }
+    .link-dot.a { background: var(--taste-accent); }
     .sel-wrap { position: relative; display: inline-block; width: 94px; height: 23px; }
     .sel-wrap svg { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); pointer-events: none; }
     .station-sel { appearance: none; -webkit-appearance: none; height: 23px; width: 100%; background: var(--taste-panel); color: #e6e6e6; border: 1px solid #242424; font: 400 11.5px var(--taste-sans); padding: 0 18px 0 6px; cursor: pointer; }
@@ -245,7 +248,7 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
       <div class="right-col">
         <div class="timer-blk">
           <div class="kv-top"><span data-sig-tlbl>Time Left</span><span class="elapsed" data-sig-time>2:30.0</span></div>
-          <div class="match-bar" data-sig-bar title="Click to preview Match phase progress"><div class="mb-seg mb-auto"><div class="mb-fill" data-sig-pauto></div></div><div class="mb-seg mb-crew"><div class="mb-fill" data-sig-pcrew></div></div></div>
+          <div class="match-bar" data-sig-bar title="Click to preview Match phase progress"><div class="mb-seg mb-auto"><div class="mb-fill" data-sig-pauto></div></div><div class="mb-div"></div><div class="mb-seg mb-crew"><div class="mb-fill" data-sig-pcrew></div></div></div>
         </div>
         <div class="meters">
           <div class="m-row">
@@ -259,11 +262,8 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
         </div>
         <div class="bottom-ops">
           <div class="op-row">
-            <span>Window</span>
-            <div class="win-group">
-              <button class="win-btn" type="button" title="Floating"><svg width="16" height="12" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5h12l-3-3M16 9H4l3 3"/></svg></button>
-              <button class="win-btn is-active" type="button" title="Docked"><svg width="16" height="12" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="14" height="10"/><path d="M2 9.5h14"/></svg></button>
-            </div>
+            <span>Link</span>
+            <div class="link-pill"><i class="link-dot"></i><span>5 GHz · -54</span></div>
           </div>
           <div class="op-row">
             <span>Discipline</span>
@@ -341,8 +341,8 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     .mode-btn.is-active { background: var(--taste-well); color: #f2f2f2; box-shadow: inset 0 1px 2px rgba(0,0,0,.45); }
     .pit-btn { position: relative; height: 21px; border: 1px solid #242424; background: var(--taste-control); color: #dcdcdc; font: 600 11px/1 var(--taste-sans); cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; overflow: hidden; }
     .pit-btn.is-on { background: #3b3214; border-color: #7c6412; color: #ffd43b; }
-    .pit-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(82, 208, 0, .32); pointer-events: none; }
-    .pit-btn > span { position: relative; z-index: 1; }
+    .pit-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(82, 208, 0, .34); pointer-events: none; }
+    .pit-btn > span:not(.pit-fill) { position: relative; z-index: 1; }
     .safety-stack { display: grid; gap: 3px; }
     .rocker { display: grid; grid-template-columns: 1fr 1fr; height: 37px; border: 1px solid #242424; border-radius: 2px; overflow: hidden; }
     .rock-btn { border: 0; font: 700 14px/1 var(--taste-sans); cursor: pointer; background: var(--taste-control); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
@@ -360,8 +360,12 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     .timer-blk { display: grid; gap: 4px; }
     .kv-top { display: flex; align-items: baseline; justify-content: space-between; font-size: 13px; }
     .elapsed { font-size: 22px; line-height: 23px; color: #ececec; }
-    .match-bar { display: grid; grid-template-columns: 30fr 120fr; gap: 2px; height: 7px; background: #262626; border: 1px solid #1d1d1d; padding: 1px; cursor: pointer; }
-    .mb-seg { position: relative; background: #323232; overflow: hidden; }
+    .elapsed.is-overtime { color: var(--taste-amber); }
+    .match-bar { display: grid; grid-template-columns: 30fr 3px 120fr; height: 11px; background: #262626; border: 1px solid #1d1d1d; padding: 1px; cursor: pointer; }
+    .mb-seg { position: relative; overflow: hidden; }
+    .mb-auto { background: rgba(0, 200, 255, .15); }
+    .mb-crew { background: rgba(82, 208, 0, .15); }
+    .mb-div { background: #e8e8e8; }
     .mb-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; }
     .mb-auto .mb-fill { background: var(--taste-accent); }
     .mb-crew .mb-fill { background: var(--taste-green); }
@@ -374,10 +378,9 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     .bottom-ops { display: grid; gap: 5px; }
     .op-row { display: grid; grid-template-columns: 1fr 94px; align-items: center; gap: 8px; font-size: 12.5px; }
     .op-row > span:first-child { text-align: right; color: #dcdcdc; }
-    .win-group { display: grid; grid-template-columns: 1fr 1fr; height: 23px; border: 1px solid #242424; }
-    .win-btn { border: 0; background: var(--taste-control); color: #9c9c9c; display: grid; place-items: center; cursor: pointer; padding: 0; }
-    .win-btn + .win-btn { border-left: 1px solid #242424; }
-    .win-btn.is-active { background: var(--taste-well); color: #d8d8d8; box-shadow: inset 0 1px 2px rgba(0,0,0,.45); }
+    .link-pill { height: 23px; width: 94px; background: var(--taste-well); border: 1px solid #242424; padding: 0 6px; display: flex; align-items: center; gap: 5px; font-size: 11px; color: #e2e2e2; white-space: nowrap; overflow: hidden; }
+    .link-dot { width: 7px; height: 7px; border-radius: 50%; background: #4cff00; flex: none; }
+    .link-dot.a { background: var(--taste-accent); }
     .sel-wrap { position: relative; display: inline-block; width: 100%; height: 23px; }
     .sel-wrap svg { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); pointer-events: none; }
     .station-sel, .dark-sel { appearance: none; -webkit-appearance: none; height: 23px; width: 100%; background: var(--taste-panel); color: #e6e6e6; border: 1px solid #242424; font: 400 11.5px var(--taste-sans); padding: 0 18px 0 6px; cursor: pointer; }
@@ -497,7 +500,7 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
         <div class="right-col">
           <div class="timer-blk">
             <div class="kv-top"><span data-tlbl>Time Left</span><span class="elapsed" data-elapsed>2:30.0</span></div>
-            <div class="match-bar" data-bar title="Click to preview Match phase progress"><div class="mb-seg mb-auto"><div class="mb-fill" data-pauto></div></div><div class="mb-seg mb-crew"><div class="mb-fill" data-pcrew></div></div></div>
+            <div class="match-bar" data-bar title="Click to preview Match phase progress"><div class="mb-seg mb-auto"><div class="mb-fill" data-pauto></div></div><div class="mb-div"></div><div class="mb-seg mb-crew"><div class="mb-fill" data-pcrew></div></div></div>
           </div>
           <div class="meters">
             <div class="m-row">
@@ -511,11 +514,8 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
           </div>
           <div class="bottom-ops">
             <div class="op-row">
-              <span>Window</span>
-              <div class="win-group">
-                <button class="win-btn" type="button" title="Floating"><svg width="16" height="12" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5h12l-3-3M16 9H4l3 3"/></svg></button>
-                <button class="win-btn is-active" type="button" title="Docked"><svg width="16" height="12" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="14" height="10"/><path d="M2 9.5h14"/></svg></button>
-              </div>
+              <span>Link</span>
+              <div class="link-pill" data-op-link><i class="link-dot"></i><span>5 GHz · -54</span></div>
             </div>
             <div class="op-row">
               <span>Discipline</span>
@@ -572,6 +572,7 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
           <div class="prac-row"><span>Crewed</span><input type="text" value="120" aria-label="Crewed"></div>
           <div class="prac-row"><span>Pit Safe Hold</span><input type="text" value="3.0" readonly aria-label="Pit Safe Hold"></div>
           <div class="prac-row"><span>E-Stop Hold</span><input type="text" value="5.0" readonly aria-label="E-Stop Hold"></div>
+          <label class="chk-row" style="justify-content:flex-end"><input id="c-autodis" type="checkbox" checked><span>Auto-disable at 0:00</span></label>
         </div>
       </div>
 
@@ -717,8 +718,8 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     .m:hover { background: #555; }
     .m.on { background: var(--taste-well); color: #fff; box-shadow: inset 0 1px 2px rgba(0,0,0,.45); }
     .pit { position: relative; height: 26px; border: 1px solid #7c6412; background: #3b3214; color: #ffd43b; font: 600 12px var(--taste-sans); display: flex; justify-content: space-between; align-items: center; padding: 0 9px; cursor: pointer; overflow: hidden; }
-    .pit-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(82, 208, 0, .35); }
-    .pit span { position: relative; z-index: 1; }
+    .pit-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(82, 208, 0, .35); pointer-events: none; }
+    .pit > span:not(.pit-bar) { position: relative; z-index: 1; }
     .rock { display: grid; grid-template-columns: 1fr 1fr; height: 44px; border: 1px solid #242424; }
     .rock button { border: 0; font: 700 14px/1 var(--taste-sans); background: var(--taste-control); cursor: pointer; }
     .rock button + button { border-left: 1px solid #242424; }
@@ -895,8 +896,9 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     .bar { position: relative; height: 26px; background: #8f1108; border: 1px solid #ff2c1a; overflow: hidden; display: flex; align-items: center; justify-content: center; font: 700 12px var(--taste-sans); }
     .fill { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255, 212, 59, .42); }
     .lbl { position: relative; z-index: 1; }
-    .mbar { display: grid; grid-template-columns: 30fr 120fr; gap: 2px; height: 9px; background: #262626; border: 1px solid #1d1d1d; padding: 1px; }
+    .mbar { display: grid; grid-template-columns: 30fr 3px 120fr; height: 11px; background: #262626; border: 1px solid #1d1d1d; padding: 1px; }
     .mseg { position: relative; background: #323232; }
+    .mdiv { background: #e8e8e8; }
     .mfill { position: absolute; left: 0; top: 0; bottom: 0; }
     button:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: -2px; }
   </style>
@@ -904,70 +906,7 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     <div class="panel">
       <div class="head"><span>5.0 s E-Stop Hold &amp; 2:30 Countdown Bar</span><button class="btn" type="button" data-m-pause>Pause</button></div>
       <div class="bar"><div class="fill" data-m-fill style="width:100%"></div><span class="lbl" data-m-elbl>E-Stop Cleared -> Disabled</span></div>
-      <div class="mbar"><div class="mseg"><div class="mfill" data-m-pa style="width:100%;background:var(--taste-accent)"></div></div><div class="mseg"><div class="mfill" data-m-pc style="width:40%;background:var(--taste-green)"></div></div></div>
-    </div>
-  </div>
-</template>
-
-<!-- 11. Application -->
-<template id="application" data-name="Application · docked wireless fallback &amp; battery profile sheet" data-w="640">
-  <style>
-    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); font-variant-numeric: tabular-nums; }
-    .wrap { padding: 12px; }
-    .strip { display: flex; align-items: stretch; height: 176px; gap: 6px; }
-    .rail { width: 32px; background: var(--taste-rail); border: 1px solid var(--taste-line); border-radius: 0 6px 6px 0; display: flex; flex-direction: column; overflow: hidden; }
-    .rail button { position: relative; flex: 1; background: transparent; border: 0; border-top: 1px solid #262626; color: #848484; cursor: pointer; display: grid; place-items: center; }
-    .rail button:first-child { border-top: 0; }
-    .rail button.on { background: #383838; color: var(--taste-accent); }
-    .rail button.on::after { content: ""; position: absolute; right: 1px; top: 3px; bottom: 3px; width: 4px; background: var(--taste-accent); }
-    .panel { flex: 1; background: var(--taste-panel); border: 1px solid var(--taste-line); border-radius: 6px; box-shadow: inset 0 1px 0 var(--taste-bevel); padding: 10px 12px; display: grid; grid-template-columns: 184px 1px 1fr; gap: 12px; }
-    .div { background: #2c2c2c; }
-    .col { display: flex; flex-direction: column; justify-content: space-between; }
-    .sel-list { border: 1px solid #262626; display: flex; flex-direction: column; }
-    .sel-list button { height: 24px; padding: 0 8px; border: 0; border-top: 1px solid #282828; background: var(--taste-control); color: #dcdcdc; font: 400 12px/24px var(--taste-sans); text-align: left; cursor: pointer; }
-    .sel-list button:first-child { border-top: 0; }
-    .sel-list button.on { background: var(--taste-well); color: #fff; }
-    .rock { display: grid; grid-template-columns: 1fr 1fr; height: 38px; border: 1px solid #242424; }
-    .rock button { border: 0; background: var(--taste-control); font: 700 12px/1 var(--taste-sans); cursor: pointer; }
-    .rock button + button { border-left: 1px solid #242424; }
-    .rock .arm { color: #0b5a0b; } .rock .arm.on { background: var(--taste-well); color: #36ff00; }
-    .rock .hold { color: #7e1111; } .rock .hold.on { background: var(--taste-well); color: var(--taste-amber); }
-    .well { background: var(--taste-well); border: 1px solid #1d1d1d; padding: 8px 10px; display: grid; gap: 6px; font-size: 11.5px; }
-    .chk { display: flex; justify-content: space-between; align-items: center; }
-    .led { width: 20px; height: 8px; border: 1px solid #181818; background: #4cff00; }
-    .led.a { background: var(--taste-amber); }
-    .pose { display: flex; justify-content: space-between; font-size: 11.5px; color: #dcdcdc; }
-    button:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: -2px; }
-  </style>
-  <div class="wrap">
-    <div class="strip">
-      <div class="rail">
-        <button class="on" type="button" aria-label="Link"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg></button>
-        <button type="button" aria-label="Battery"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="18" height="10" rx="1"/><path d="M22 10v4"/></svg></button>
-      </div>
-      <div class="panel">
-        <div class="col">
-          <div class="sel-list">
-            <button class="on" type="button">5 GHz Primary -> 2.4 GHz</button>
-            <button type="button">2.4 GHz Primary -> 5 GHz</button>
-            <button type="button">Slack Tether Only</button>
-          </div>
-          <div class="rock">
-            <button class="arm on" type="button">Fallback On</button>
-            <button class="hold" type="button">Manual</button>
-          </div>
-        </div>
-        <div class="div"></div>
-        <div class="col">
-          <div class="well">
-            <div class="chk"><span>Primary Band (5 GHz Ch 149 · -54 dBm)</span><i class="led"></i></div>
-            <div class="chk"><span>Standby Band Armed (2.4 GHz Ch 6)</span><i class="led a" data-app-led></i></div>
-            <div class="chk"><span>Auto-Failover Threshold (800 ms loss)</span><i class="led"></i></div>
-            <div class="chk"><span>Team Terra · Battery 11.84 V Nominal</span><i class="led"></i></div>
-          </div>
-          <div class="pose"><span>Active Profile</span><strong>LiPo · Auto-Fallback Armed</strong></div>
-        </div>
-      </div>
+      <div class="mbar"><div class="mseg"><div class="mfill" data-m-pa style="width:100%;background:var(--taste-accent)"></div></div><div class="mdiv"></div><div class="mseg"><div class="mfill" data-m-pc style="width:40%;background:var(--taste-green)"></div></div></div>
     </div>
   </div>
 </template>
@@ -1135,13 +1074,15 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     const pcrew = root.querySelector(opts.pcrewSel)
     const pushLog = opts.pushLog || (() => {})
     const onEstopCount = opts.onEstopCount || (() => {})
+    const isAutoDis = opts.isAutoDis || (() => true)
 
     const DUR = { Match: 150, Autonomous: 30, Crewed: 120, Test: 0 }
-    let mode = 'Match', enabled = false, pitSafe = false, estop = false
+    let mode = 'Match', enabled = false, pitSafe = false, estop = false, overtimeLogged = false
     let rem = 150.0, elapsedTest = 0
     let pitStart = 0, pitRaf = 0, eStart = 0, eRaf = 0
 
     const fmt = (sec) => `${Math.floor(sec / 60)}:${(sec % 60).toFixed(1).padStart(4, '0')}`
+    const fmtSigned = (sec) => sec < -0.04 ? `+${fmt(Math.abs(sec))}` : fmt(Math.max(0, sec))
 
     const sync = () => {
       en.disabled = pitSafe || estop
@@ -1157,22 +1098,25 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
       if (!estop) { efill.style.width = '0%'; elbl.textContent = 'E-Stop' }
       else if (!eStart) { elbl.textContent = 'E-Stop · Hold 5s' }
 
+      const isOvertime = mode !== 'Test' && rem < -0.04
+      timeEl.classList.toggle('is-overtime', isOvertime)
+
       if (mode === 'Match') {
-        const spent = 150 - rem
+        const spent = 150 - Math.max(0, rem)
         pauto.style.width = `${Math.min(100, (spent / 30) * 100)}%`
         pcrew.style.width = `${Math.max(0, Math.min(100, ((spent - 30) / 120) * 100))}%`
-        timeEl.textContent = fmt(rem)
-        tlbl.textContent = 'Time Left'
+        timeEl.textContent = fmtSigned(rem)
+        tlbl.textContent = isOvertime ? 'Overtime' : 'Time Left'
       } else if (mode === 'Autonomous') {
-        pauto.style.width = `${Math.min(100, ((30 - rem) / 30) * 100)}%`
+        pauto.style.width = `${Math.min(100, ((30 - Math.max(0, rem)) / 30) * 100)}%`
         pcrew.style.width = '0%'
-        timeEl.textContent = fmt(rem)
-        tlbl.textContent = 'Time Left'
+        timeEl.textContent = fmtSigned(rem)
+        tlbl.textContent = isOvertime ? 'Overtime' : 'Time Left'
       } else if (mode === 'Crewed') {
         pauto.style.width = '0%'
-        pcrew.style.width = `${Math.min(100, ((120 - rem) / 120) * 100)}%`
-        timeEl.textContent = fmt(rem)
-        tlbl.textContent = 'Time Left'
+        pcrew.style.width = `${Math.min(100, ((120 - Math.max(0, rem)) / 120) * 100)}%`
+        timeEl.textContent = fmtSigned(rem)
+        tlbl.textContent = isOvertime ? 'Overtime' : 'Time Left'
       } else {
         pauto.style.width = '0%'; pcrew.style.width = '0%'
         timeEl.textContent = fmt(elapsedTest)
@@ -1190,7 +1134,7 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
       modes.forEach((x) => x.classList.remove('is-active'))
       b.classList.add('is-active')
       mode = b.dataset.mode
-      enabled = false; rem = DUR[mode]; elapsedTest = 0
+      enabled = false; rem = DUR[mode]; elapsedTest = 0; overtimeLogged = false
       sync()
     }))
 
@@ -1231,7 +1175,7 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
 
     en.addEventListener('click', () => {
       if (pitSafe || estop) return
-      if (mode !== 'Test' && rem <= 0) rem = DUR[mode]
+      if (mode !== 'Test' && rem <= 0) { rem = DUR[mode]; overtimeLogged = false }
       enabled = true
       pushLog(`${mode} Enabled`)
       sync()
@@ -1294,13 +1238,22 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
         return
       }
       const prev = rem
-      rem = Math.max(0, rem - 0.1)
+      rem -= 0.1
       if (mode === 'Match' && prev > 120 && rem <= 120) {
         pushLog('2:00.0 left: Match Auto -> Crewed Phase unlocked')
       }
-      if (rem <= 0) {
-        enabled = false
-        pushLog(`${mode} countdown complete — Disabled`)
+      if (mode === 'Match' && rem <= 0) {
+        if (isAutoDis()) {
+          rem = 0
+          enabled = false
+          pushLog('Match countdown complete — Disabled')
+        } else if (!overtimeLogged) {
+          overtimeLogged = true
+          pushLog('Match 2:30 complete — continuing overtime (auto-disable off)')
+        }
+      } else if ((mode === 'Crewed' || mode === 'Autonomous') && prev > 0 && rem <= 0 && !overtimeLogged) {
+        overtimeLogged = true
+        pushLog(`${mode} 0:00.0 reached — continuing overtime`)
       }
       sync()
     }, 100)
@@ -1375,6 +1328,8 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
     const d5g = root.querySelector('[data-d-5g]')
     const d24g = root.querySelector('[data-d-24g]')
     const dteth = root.querySelector('[data-d-teth]')
+    const opLink = root.querySelector('[data-op-link]')
+    const autoDisChk = root.querySelector('#c-autodis')
 
     const syncLink = () => {
       const v = linkSel.value
@@ -1387,9 +1342,15 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
       diagLink.textContent = isTether ? 'Slack Tether' : `${v}${fbOn ? ' (Auto-Fallback)' : ''}`
       pwrLink.textContent = v.replace(' Wi-Fi', '')
       pwrFb.textContent = isTether ? 'N/A' : (fbOn ? 'Armed' : 'Off')
+      if (opLink) {
+        const dotCls = isTether ? 'link-dot a' : 'link-dot'
+        const txt = isTether ? 'Tether' : (v === '5 GHz Wi-Fi' ? '5 GHz · -54' : '2.4G · -61')
+        opLink.innerHTML = `<i class="${dotCls}"></i><span>${txt}</span>`
+      }
     }
     linkSel.addEventListener('change', () => { syncLink(); pushLog(`Control Link -> ${linkSel.value}`) })
     fbChk.addEventListener('change', () => { syncLink(); pushLog(`Wireless Auto-Fallback -> ${fbChk.checked ? 'Armed' : 'Disabled'}`) })
+    autoDisChk.addEventListener('change', () => pushLog(`Match auto-disable at 0:00 -> ${autoDisChk.checked ? 'ON' : 'OFF'}`))
 
     // Battery Type / Cells configuration in Settings (no "3S" overlabeling on main UI)
     const chemSel = root.querySelector('#c-chem')
@@ -1427,6 +1388,7 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
       statusSel: '[data-status-txt]', tlblSel: '[data-tlbl]', timeSel: '[data-elapsed]',
       barSel: '[data-bar]', pautoSel: '[data-pauto]', pcrewSel: '[data-pcrew]',
       pushLog,
+      isAutoDis: () => autoDisChk.checked,
       onEstopCount: () => { estops++; estopCnt.textContent = String(estops) }
     })
 
@@ -1535,14 +1497,6 @@ Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overla
       pc.style.width = `${Math.max(0, ((m - 30) / 120) * 100)}%`
     }, 100)
     return () => clearInterval(id)
-  })
-
-  taste.setup('application', (root) => {
-    const list = root.querySelectorAll('.sel-list button')
-    list.forEach((b) => b.addEventListener('click', () => { list.forEach((x) => x.classList.remove('on')); b.classList.add('on') }))
-    const arm = root.querySelector('.arm'), hold = root.querySelector('.hold'), led = root.querySelector('[data-app-led]')
-    arm.addEventListener('click', () => { arm.classList.add('on'); hold.classList.remove('on'); led.className = 'led a' })
-    hold.addEventListener('click', () => { hold.classList.add('on'); arm.classList.remove('on'); led.className = 'led' })
   })
 </script>
 </body>
