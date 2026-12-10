@@ -1,0 +1,1549 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposed Taste · ASME SDC Driver Station (Classic)</title>
+<style>
+  :root {
+    --canvas: #161616;
+    --canvas-ink: #949494;
+    --canvas-ink-strong: #ededed;
+    --canvas-panel: rgba(34, 34, 34, .94);
+    --canvas-line: rgba(255, 255, 255, .10);
+    --canvas-focus: #00c8ff;
+  }
+  :root {
+    --taste-ground: #2a2a2a;
+    --taste-well: #2d2d2d;
+    --taste-panel: #464646;
+    --taste-control: #4b4b4b;
+    --taste-rail: #3c3c3c;
+    --taste-ink: #e8e8e8;
+    --taste-ink-soft: #a5a5a5;
+    --taste-line: #1d1d1d;
+    --taste-bevel: rgba(255, 255, 255, .06);
+    --taste-accent: #00c8ff;
+    --taste-green: #52d000;
+    --taste-red: #ff1400;
+    --taste-amber: #dcae00;
+    --taste-close: #5d1111;
+    --taste-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --taste-ease: cubic-bezier(.2, .8, .2, 1);
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+PROPOSED TASTE · ASME SDC Driver Station (Classic)
+Base:     taste/frc-driver-station/index.html · 1:1 LabVIEW docked geometry updated for ASME SDC PODIUM
+Feels:    ultra-dense industrial LabVIEW instrument strip; flat charcoal panels on recessed wells with zero-blur bevels and instant LEDs
+Rules:    - Ink #e8e8e8 / #a5a5a5 on #2a2a2a ground and #464646 panels; recessed wells and active toggles drop to #2d2d2d
+          - Type: system sans 400 at 13/16 controls, 12/16 logs, 22/24 tabular digits for Time Left; 700 at 14.5/18 for safety rockers
+          - Docked bar locks to 200px height across 1920px: left 31% holds tabs, controls, and status; right 69% holds logs and charts
+          - Borders 1px #1d1d1d with 1px top inset rgba(255,255,255,.06); outer panels radius 6px, internal buttons and LEDs 0-2px
+          - Active tab edge uses a 4px #00c8ff cyan bar; status uses #52d000 green, #ff1400 red, #dcae00 amber, #5d1111 close/E-Stop tile
+          - Safety controls snap in 0ms; Pit Safe releases via 3000ms hold and E-Stop clears via 5000ms hold without restarting
+Swaps:    Segoe UI -> native system-ui sans (macOS San Francisco / Windows Segoe UI, zero external font fetch)
+Avoid:    drop shadows, glassmorphism, rounded pill buttons, battery-cell overlabeling, smooth fades on Enable/Disable
+-->
+
+<!-- 1. Palette -->
+<template id="palette" data-name="Palette · LabVIEW charcoal, status LEDs and cyan" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 12px/16px var(--taste-sans); }
+    .wrap { padding: 20px; }
+    .strip { display: flex; height: 84px; border-radius: 6px; overflow: hidden; border: 1px solid var(--taste-line); }
+    .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 12px 14px; margin-top: 16px; }
+    .keys i { display: block; width: 18px; height: 10px; border-radius: 1px; margin-bottom: 5px; border: 1px solid var(--taste-line); }
+    .hex { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .role { color: var(--taste-ink-soft); font-size: 11px; }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:40;background:#2a2a2a"></div>
+      <div style="flex:24;background:#464646"></div>
+      <div style="flex:15;background:#3c3c3c"></div>
+      <div style="flex:8;background:#e8e8e8"></div>
+      <div style="flex:4;background:#00c8ff"></div>
+      <div style="flex:3;background:#52d000"></div>
+      <div style="flex:3;background:#dcae00"></div>
+      <div style="flex:2;background:#ff1400"></div>
+      <div style="flex:1;background:#5d1111"></div>
+    </div>
+    <div class="keys">
+      <div><i style="background:#2a2a2a"></i><div class="hex">#2a2a2a</div><div class="role">ground &amp; active well · 40%</div></div>
+      <div><i style="background:#464646"></i><div class="hex">#464646</div><div class="role">raised panel · 24%</div></div>
+      <div><i style="background:#3c3c3c"></i><div class="hex">#3c3c3c</div><div class="role">tab rail &amp; control · 15%</div></div>
+      <div><i style="background:#e8e8e8"></i><div class="hex">#e8e8e8</div><div class="role">primary ink · 8%</div></div>
+      <div><i style="background:#00c8ff"></i><div class="hex">#00c8ff</div><div class="role">active tab &amp; Auto phase · 4%</div></div>
+      <div><i style="background:#52d000"></i><div class="hex">#52d000</div><div class="role">battery, link LEDs · 3%</div></div>
+      <div><i style="background:#dcae00"></i><div class="hex">#dcae00</div><div class="role">PC meters, Pit Safe · 3%</div></div>
+      <div><i style="background:#ff1400"></i><div class="hex">#ff1400</div><div class="role">Disable, E-Stop fault · 2%</div></div>
+      <div><i style="background:#5d1111"></i><div class="hex">#5d1111</div><div class="role">close &amp; E-Stop tile · 1%</div></div>
+    </div>
+  </div>
+</template>
+
+<!-- 2. Fonts -->
+<template id="fonts" data-name="Fonts · system sans (macOS / Windows), three weights" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .card { padding: 20px; display: grid; grid-template-columns: auto 1fr; gap: 6px 24px; align-items: end; }
+    .aa { font-size: 92px; line-height: .84; letter-spacing: -0.03em; font-weight: 600; color: var(--taste-ink); }
+    .set { font-size: 13px; line-height: 20px; color: var(--taste-ink-soft); word-break: break-all; font-variant-numeric: tabular-nums; }
+    .weights { grid-column: 1 / -1; margin-top: 16px; border-top: 1px solid var(--taste-line); }
+    .weights div { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--taste-line); font-size: 16px; font-variant-numeric: tabular-nums; }
+    .weights span { font-size: 12px; font-weight: 400; color: var(--taste-ink-soft); }
+    .name { grid-column: 1 / -1; margin-top: 12px; font-size: 12px; color: var(--taste-ink-soft); }
+  </style>
+  <div class="card">
+    <div class="aa">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 : . % -</div>
+    <div class="weights">
+      <div style="font-weight:700">Match · Auto Locked <span>700 · Enable/Disable/E-Stop, status banner</span></div>
+      <div style="font-weight:600">Team Terra · 11.84 V <span>600 · section headers, team name</span></div>
+      <div style="font-weight:400">Time Left 2:30.0 <span>400 · mode rows, countdown, logs, axes</span></div>
+    </div>
+    <div class="name">Native system-ui stack (-apple-system on macOS, Segoe UI on Windows, tabular numerals enabled)</div>
+  </div>
+</template>
+
+<!-- 3. Type scale -->
+<template id="type-scale" data-name="Type scale · countdown readout to axis ticks" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); font-variant-numeric: tabular-nums; }
+    .row { display: grid; grid-template-columns: 1fr 230px; align-items: baseline; gap: 20px; padding: 11px 22px; border-top: 1px solid #353535; }
+    .row:first-child { border-top: 0; padding-top: 20px; }
+    .row:last-child { padding-bottom: 20px; }
+    .label { font-size: 11px; line-height: 15px; color: var(--taste-ink-soft); text-align: right; }
+  </style>
+  <div class="row"><span style="font: 400 22px/24px var(--taste-sans)">2:30.0</span><span class="label">countdown · 400 · 22/24 · 0</span></div>
+  <div class="row"><span style="font: 400 16.5px/20px var(--taste-sans)">11.84 V</span><span class="label">battery · 400 · 16.5/20 · 0</span></div>
+  <div class="row"><span style="font: 700 15px/18px var(--taste-sans); color: var(--taste-red)">Disable</span><span class="label">rocker · 700 · 15/18 · 0</span></div>
+  <div class="row"><span style="font: 700 14.5px/18px var(--taste-sans)">Match Disabled</span><span class="label">status · 700 · 14.5/18 · 0</span></div>
+  <div class="row"><span style="font: 400 13px/16px var(--taste-sans)">Crewed · The Cycle</span><span class="label">control · 400 · 13/16 · 0</span></div>
+  <div class="row"><span style="font: 400 12px/16px var(--taste-sans); color: #33b5e5">Info 1104 Match Auto (30s) -> Crewed unlocked</span><span class="label">log · 400 · 12/16 · 0</span></div>
+  <div class="row"><span style="font: 400 10px/12px var(--taste-sans); color: var(--taste-ink-soft)">100 · Loss % · msecs · Volts</span><span class="label">axis · 400 · 10/12 · 0</span></div>
+</template>
+
+<!-- 4. Signature: exact 200px docked core + countdown + match progress bar + status -->
+<template id="signature" data-name="Signature · classic 200px SDC control core, progress bar and status" data-w="960" data-h="200">
+  <style>
+    :host { display: block; height: 100%; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); font-variant-numeric: tabular-nums; user-select: none; }
+    * { box-sizing: border-box; }
+    .ds { display: flex; align-items: stretch; height: 200px; width: 100%; background: var(--taste-ground); border-top: 1px solid #161616; border-bottom: 1px solid #161616; padding: 3px 0; gap: 6px; }
+    .rail-l { width: 34px; flex: none; display: flex; flex-direction: column; background: var(--taste-rail); border: 1px solid var(--taste-line); border-left: 0; border-radius: 0 6px 6px 0; overflow: hidden; }
+    .tab-btn { position: relative; flex: 1; display: grid; place-items: center; background: transparent; border: 0; border-top: 1px solid #262626; padding: 0; color: #848484; cursor: pointer; }
+    .tab-btn:first-child { border-top: 0; }
+    .tab-btn:hover { background: rgba(255,255,255,.04); color: #b6b6b6; }
+    .tab-btn.is-active { background: #383838; color: var(--taste-accent); }
+    .tab-btn.is-active::after { content: ""; position: absolute; right: 1px; top: 3px; bottom: 3px; width: 4px; border-radius: 1px; background: var(--taste-accent); }
+    button:focus-visible, select:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: -2px; }
+    .panel { background: var(--taste-panel); border: 1px solid var(--taste-line); border-radius: 6px; box-shadow: inset 0 1px 0 var(--taste-bevel); }
+    .var-pane { width: 404px; flex: none; padding: 7px 10px; display: grid; grid-template-columns: 162px 1px 1fr; gap: 10px; align-items: stretch; }
+    .div-v { background: #2c2c2c; box-shadow: 1px 0 0 rgba(255,255,255,.05); }
+    .left-col { display: flex; flex-direction: column; justify-content: space-between; }
+    .modes { border: 1px solid #262626; display: flex; flex-direction: column; }
+    .mode-btn { height: 22px; padding: 0 9px; border: 0; border-top: 1px solid #282828; background: var(--taste-control); color: #dfdfdf; font: 400 12.5px/22px var(--taste-sans); text-align: left; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+    .mode-btn:first-child { border-top: 0; }
+    .mode-btn:hover { background: #545454; }
+    .mode-btn.is-active { background: var(--taste-well); color: #f2f2f2; box-shadow: inset 0 1px 2px rgba(0,0,0,.45); }
+    .pit-btn { position: relative; height: 21px; border: 1px solid #242424; background: var(--taste-control); color: #dcdcdc; font: 600 11px/1 var(--taste-sans); cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; overflow: hidden; }
+    .pit-btn.is-on { background: #3b3214; border-color: #7c6412; color: #ffd43b; }
+    .pit-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(82, 208, 0, .32); pointer-events: none; }
+    .pit-btn > span { position: relative; z-index: 1; }
+    .safety-stack { display: grid; gap: 3px; }
+    .rocker { display: grid; grid-template-columns: 1fr 1fr; height: 37px; border: 1px solid #242424; border-radius: 2px; overflow: hidden; }
+    .rock-btn { border: 0; font: 700 14px/1 var(--taste-sans); cursor: pointer; background: var(--taste-control); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+    .rock-btn + .rock-btn { border-left: 1px solid #242424; }
+    .rock-en { color: #0b5a0b; } .rock-dis { color: #7e1111; }
+    .rock-en.is-on { background: var(--taste-well); color: #36ff00; box-shadow: inset 0 1px 3px rgba(0,0,0,.55); }
+    .rock-dis.is-on { background: var(--taste-well); color: var(--taste-red); box-shadow: inset 0 1px 3px rgba(0,0,0,.55); }
+    .rock-en:disabled { opacity: .42; cursor: not-allowed; }
+    .estop-btn { position: relative; height: 21px; border: 1px solid #240707; border-radius: 2px; background: var(--taste-close); color: #f0d0d0; font: 700 11px/1 var(--taste-sans); cursor: pointer; overflow: hidden; }
+    .estop-btn:hover { background: #771818; color: #fff; }
+    .estop-btn.is-latched { background: #8f1108; border-color: #ff2c1a; color: #fff; }
+    .estop-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(255, 212, 59, .40); pointer-events: none; }
+    .estop-lbl { position: relative; z-index: 1; }
+    .right-col { display: flex; flex-direction: column; justify-content: space-between; padding: 1px 0; }
+    .timer-blk { display: grid; gap: 4px; }
+    .kv-top { display: flex; align-items: baseline; justify-content: space-between; font-size: 13px; }
+    .elapsed { font-size: 22px; line-height: 23px; color: #ececec; }
+    .match-bar { display: grid; grid-template-columns: 30fr 120fr; gap: 2px; height: 7px; background: #262626; border: 1px solid #1d1d1d; padding: 1px; cursor: pointer; }
+    .mb-seg { position: relative; background: #323232; overflow: hidden; }
+    .mb-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; }
+    .mb-auto .mb-fill { background: var(--taste-accent); }
+    .mb-crew .mb-fill { background: var(--taste-green); }
+    .meters { display: grid; gap: 6px; }
+    .m-row { display: grid; grid-template-columns: 1fr 94px; align-items: center; gap: 8px; font-size: 12.5px; }
+    .m-lbl { display: flex; align-items: center; justify-content: flex-end; gap: 6px; color: #dcdcdc; }
+    .bar-track { height: 11px; background: #2b2b2b; border: 1px solid #1f1f1f; padding: 1px; }
+    .bar-fill { height: 100%; background: var(--taste-amber); }
+    .bar-fill.green { background: var(--taste-green); }
+    .bottom-ops { display: grid; gap: 5px; }
+    .op-row { display: grid; grid-template-columns: 1fr 94px; align-items: center; gap: 8px; font-size: 12.5px; }
+    .op-row > span:first-child { text-align: right; color: #dcdcdc; }
+    .win-group { display: grid; grid-template-columns: 1fr 1fr; height: 23px; border: 1px solid #242424; }
+    .win-btn { border: 0; background: var(--taste-control); color: #9c9c9c; display: grid; place-items: center; cursor: pointer; padding: 0; }
+    .win-btn + .win-btn { border-left: 1px solid #242424; }
+    .win-btn.is-active { background: var(--taste-well); color: #d8d8d8; box-shadow: inset 0 1px 2px rgba(0,0,0,.45); }
+    .sel-wrap { position: relative; display: inline-block; width: 94px; height: 23px; }
+    .sel-wrap svg { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+    .station-sel { appearance: none; -webkit-appearance: none; height: 23px; width: 100%; background: var(--taste-panel); color: #e6e6e6; border: 1px solid #242424; font: 400 11.5px var(--taste-sans); padding: 0 18px 0 6px; cursor: pointer; }
+    .status-col { width: 156px; flex: none; display: flex; flex-direction: column; justify-content: space-between; padding: 3px 6px 6px; }
+    .team-row { display: flex; justify-content: space-between; font-size: 14.5px; padding: 0 6px; gap: 6px; }
+    .team-row strong { font-weight: 400; color: #f2f2f2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .batt-row { display: flex; align-items: center; justify-content: space-between; padding: 0 6px; }
+    .volts { font-size: 16.5px; color: #ececec; }
+    .leds { display: grid; gap: 5px; }
+    .led-row { display: flex; align-items: center; justify-content: flex-end; gap: 7px; font-size: 12px; color: #dfdfdf; }
+    .led { width: 20px; height: 8px; border: 1px solid #181818; }
+    .led.g { background: #4cff00; } .led.r { background: #ff1400; } .led.a { background: var(--taste-amber); }
+    .status-txt { text-align: center; font: 700 14.5px/1.22 var(--taste-sans); color: #f2f2f2; margin-top: 2px; }
+    .mini-msg { flex: 1; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .mini-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--taste-ink-soft); }
+    .mini-well { flex: 1; background: var(--taste-well); border: 1px solid #1d1d1d; padding: 6px 8px; font-size: 11.5px; line-height: 1.45; overflow: hidden; }
+    .w { color: #d6c338; } .c { color: #36b5e5; } .s { color: #9a9a9a; }
+    .rail-r { width: 34px; flex: none; display: flex; flex-direction: column; gap: 3px; }
+    .close-x { height: 34px; background: var(--taste-close); border: 1px solid #240707; border-right: 0; border-radius: 0 0 0 5px; display: grid; place-items: center; color: #b8b8b8; cursor: pointer; }
+    .r-tabs { flex: 1; display: flex; flex-direction: column; background: var(--taste-rail); border: 1px solid var(--taste-line); border-right: 0; border-radius: 6px 0 0 6px; overflow: hidden; }
+    .r-tab { position: relative; flex: 1; display: grid; place-items: center; background: transparent; border: 0; border-top: 1px solid #262626; color: #848484; cursor: pointer; padding: 0; }
+    .r-tab:first-child { border-top: 0; }
+    .r-tab.is-active { background: #383838; color: var(--taste-accent); }
+    .r-tab.is-active::before { content: ""; position: absolute; left: 1px; top: 4px; bottom: 4px; width: 4px; border-radius: 1px; background: var(--taste-accent); }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  </style>
+  <div class="ds">
+    <div class="rail-l" aria-label="Primary tabs">
+      <button class="tab-btn is-active" type="button" title="Operation"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M3.6 10.5h16.8M12 14.2V21"/></svg></button>
+      <button class="tab-btn" type="button" title="Diagnostics"><svg width="16" height="18" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="2" width="14" height="18" rx="1.5"/><circle cx="10" cy="9.5" r="4"/><path d="M10 9.5l2.5-2M6 16h8"/></svg></button>
+      <button class="tab-btn" type="button" title="Setup"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.7 7.7 0 0 0 0-2l2-1.5-1.9-3.3-2.4 1a7.4 7.4 0 0 0-1.7-1l-.4-2.5h-3.8l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1L4.6 9.5 6.6 11a7.7 7.7 0 0 0 0 2l-2 1.5 1.9 3.3 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h3.8l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 1.9-3.3-2-1.5zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
+      <button class="tab-btn" type="button" title="Controllers"><svg width="16" height="18" viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 21V5M10 4l-2 3h4l-2-3zM10 15l-4.5-3V9M10 12.5l4.5-2.5V8"/><circle cx="5.5" cy="8.5" r="1.3" fill="currentColor"/><rect x="13.2" y="6.8" width="2.6" height="2.6" fill="currentColor"/></svg></button>
+      <button class="tab-btn" type="button" title="Power"><svg width="16" height="18" viewBox="0 0 20 24" fill="currentColor"><path d="M11.5 2L4 13h5.5L8 22l8.5-12H11z"/></svg></button>
+    </div>
+
+    <div class="panel var-pane">
+      <div class="left-col">
+        <div class="modes" role="radiogroup" aria-label="Robot Mode">
+          <button class="mode-btn" data-mode="Crewed" type="button">Crewed</button>
+          <button class="mode-btn" data-mode="Autonomous" type="button">Autonomous</button>
+          <button class="mode-btn is-active" data-mode="Match" type="button">Match</button>
+          <button class="mode-btn" data-mode="Test" type="button">Test</button>
+        </div>
+        <button class="pit-btn" type="button" data-sig-pit><span class="pit-fill" data-sig-pfill></span><span data-sig-pit-lbl>Pit Safe</span><span data-sig-pit-state>OFF</span></button>
+        <div class="safety-stack">
+          <div class="rocker">
+            <button class="rock-btn rock-en" type="button">Enable</button>
+            <button class="rock-btn rock-dis is-on" type="button">Disable</button>
+          </div>
+          <button class="estop-btn" type="button" data-sig-estop><span class="estop-fill" data-sig-efill></span><span class="estop-lbl" data-sig-elbl>E-Stop</span></button>
+        </div>
+      </div>
+      <div class="div-v"></div>
+      <div class="right-col">
+        <div class="timer-blk">
+          <div class="kv-top"><span data-sig-tlbl>Time Left</span><span class="elapsed" data-sig-time>2:30.0</span></div>
+          <div class="match-bar" data-sig-bar title="Click to preview Match phase progress"><div class="mb-seg mb-auto"><div class="mb-fill" data-sig-pauto></div></div><div class="mb-seg mb-crew"><div class="mb-fill" data-sig-pcrew></div></div></div>
+        </div>
+        <div class="meters">
+          <div class="m-row">
+            <div class="m-lbl"><svg width="18" height="10" viewBox="0 0 22 12" fill="#c8c8c8"><path d="M0 5h6v2H0zM6 3h5l2-2h2v10h-2l-2-2H6zM15 3h6v1.8h-6zM15 7.2h6V9h-6z"/></svg>PC Battery</div>
+            <div class="bar-track"><div class="bar-fill green" style="width:92%"></div></div>
+          </div>
+          <div class="m-row">
+            <div class="m-lbl">PC CPU %</div>
+            <div class="bar-track"><div class="bar-fill" style="width:24%"></div></div>
+          </div>
+        </div>
+        <div class="bottom-ops">
+          <div class="op-row">
+            <span>Window</span>
+            <div class="win-group">
+              <button class="win-btn" type="button" title="Floating"><svg width="16" height="12" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5h12l-3-3M16 9H4l3 3"/></svg></button>
+              <button class="win-btn is-active" type="button" title="Docked"><svg width="16" height="12" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="14" height="10"/><path d="M2 9.5h14"/></svg></button>
+            </div>
+          </div>
+          <div class="op-row">
+            <span>Discipline</span>
+            <span class="sel-wrap"><select class="station-sel" aria-label="Discipline"><option>The Sprint</option><option>The Lift</option><option selected>The Cycle</option><option>The Marksman</option><option>The Ascent</option></select><svg width="11" height="9" viewBox="0 0 14 12" fill="none" stroke="#9aa0a6" stroke-width="1.8" stroke-linejoin="round"><path d="M2 3l5 6 5-6z"/></svg></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="status-col">
+      <div class="team-row"><span>Team</span><strong>Terra</strong></div>
+      <div class="batt-row">
+        <svg width="46" height="28" viewBox="0 0 50 32" aria-label="Robot Battery 11.84V">
+          <rect x="7" y="1" width="9" height="4" fill="#8b9296"/><rect x="34" y="1" width="9" height="4" fill="#8b9296"/>
+          <rect x="2" y="5" width="46" height="25" fill="#2a2a2a" stroke="#8b9296" stroke-width="3"/>
+          <rect x="5" y="8" width="34" height="19" fill="#52d000"/>
+        </svg>
+        <span class="volts">11.84 V</span>
+      </div>
+      <div class="leds">
+        <div class="led-row"><span>Communications</span><i class="led g"></i></div>
+        <div class="led-row"><span>Robot Code</span><i class="led g"></i></div>
+        <div class="led-row"><span>Controllers</span><i class="led g"></i></div>
+      </div>
+      <div class="status-txt" data-sig-status>Match<br>Disabled</div>
+    </div>
+
+    <div class="panel mini-msg">
+      <div class="mini-head">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="#dcdcdc"><path d="M19.4 13a7.7 7.7 0 0 0 0-2l2-1.5-1.9-3.3-2.4 1a7.4 7.4 0 0 0-1.7-1l-.4-2.5h-3.8l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1L4.6 9.5 6.6 11a7.7 7.7 0 0 0 0 2l-2 1.5 1.9 3.3 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h3.8l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 1.9-3.3-2-1.5zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
+        <span>Messages</span>
+      </div>
+      <div class="mini-well">
+        <div><span class="c">Info</span> 1101 <span class="s">5 GHz Wi-Fi linked (192.168.4.1) · Auto-Fallback Armed</span></div>
+        <div><span class="w">Warning</span> 1104 <span class="c">Match Auto (0:30) locks console until 2:00.0</span></div>
+      </div>
+    </div>
+
+    <div class="rail-r">
+      <button class="close-x" type="button" title="Close" aria-label="Close"><svg width="13" height="13" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2.6"><path d="M2 2l10 10M12 2L2 12"/></svg></button>
+      <div class="r-tabs">
+        <button class="r-tab is-active" type="button" title="Messages"><svg width="16" height="12" viewBox="0 0 18 13" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="1" width="16" height="11" rx="1"/><path d="M1.5 1.5L9 7.5l7.5-6"/></svg></button>
+        <button class="r-tab" type="button" title="Charts"><svg width="16" height="14" viewBox="0 0 18 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 9h3l2-6 3 10 3-8 2 4h3"/></svg></button>
+        <button class="r-tab" type="button" title="Both"><svg width="16" height="13" viewBox="0 0 18 14" fill="currentColor"><rect x="1" y="1" width="16" height="2.2"/><rect x="1" y="4.5" width="7.2" height="8"/><rect x="9.8" y="4.5" width="7.2" height="8"/></svg></button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- 5. Layout: full 1920x200 Classic Docked ASME SDC Driver Station -->
+<template id="layout" data-name="Layout · full 1920×200 classic docked SDC Driver Station" data-w="1920" data-h="200">
+  <style>
+    :host { display: block; width: 1920px; height: 200px; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); font-variant-numeric: tabular-nums; user-select: none; overflow: hidden; }
+    * { box-sizing: border-box; }
+    .ds-dock { display: flex; align-items: stretch; width: 1920px; height: 200px; background: var(--taste-ground); border-top: 1px solid #161616; border-bottom: 1px solid #161616; padding: 3px 0; gap: 6px; }
+    .rail-l { width: 34px; flex: none; display: flex; flex-direction: column; background: var(--taste-rail); border: 1px solid var(--taste-line); border-left: 0; border-radius: 0 6px 6px 0; overflow: hidden; }
+    .tab-btn { position: relative; flex: 1; display: grid; place-items: center; background: transparent; border: 0; border-top: 1px solid #262626; padding: 0; color: #848484; cursor: pointer; }
+    .tab-btn:first-child { border-top: 0; }
+    .tab-btn:hover { background: rgba(255,255,255,.04); color: #b8b8b8; }
+    .tab-btn.is-active { background: #383838; color: var(--taste-accent); }
+    .tab-btn.is-active::after { content: ""; position: absolute; right: 1px; top: 3px; bottom: 3px; width: 4px; border-radius: 1px; background: var(--taste-accent); }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: -2px; }
+    .panel { background: var(--taste-panel); border: 1px solid var(--taste-line); border-radius: 6px; box-shadow: inset 0 1px 0 var(--taste-bevel); }
+    .var-pane { width: 404px; flex: none; padding: 7px 10px; display: flex; flex-direction: column; overflow: hidden; }
+    .tab-view { display: none; height: 100%; }
+    .tab-view.is-active { display: grid; }
+    /* Operation */
+    .op-grid { grid-template-columns: 162px 1px 1fr; gap: 10px; align-items: stretch; }
+    .div-v { background: #2c2c2c; box-shadow: 1px 0 0 rgba(255,255,255,.05); }
+    .left-col { display: flex; flex-direction: column; justify-content: space-between; }
+    .modes { border: 1px solid #262626; display: flex; flex-direction: column; }
+    .mode-btn { height: 22px; padding: 0 9px; border: 0; border-top: 1px solid #282828; background: var(--taste-control); color: #dfdfdf; font: 400 12.5px/22px var(--taste-sans); text-align: left; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+    .mode-btn:first-child { border-top: 0; }
+    .mode-btn:hover { background: #545454; }
+    .mode-btn.is-active { background: var(--taste-well); color: #f2f2f2; box-shadow: inset 0 1px 2px rgba(0,0,0,.45); }
+    .pit-btn { position: relative; height: 21px; border: 1px solid #242424; background: var(--taste-control); color: #dcdcdc; font: 600 11px/1 var(--taste-sans); cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; overflow: hidden; }
+    .pit-btn.is-on { background: #3b3214; border-color: #7c6412; color: #ffd43b; }
+    .pit-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(82, 208, 0, .32); pointer-events: none; }
+    .pit-btn > span { position: relative; z-index: 1; }
+    .safety-stack { display: grid; gap: 3px; }
+    .rocker { display: grid; grid-template-columns: 1fr 1fr; height: 37px; border: 1px solid #242424; border-radius: 2px; overflow: hidden; }
+    .rock-btn { border: 0; font: 700 14px/1 var(--taste-sans); cursor: pointer; background: var(--taste-control); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+    .rock-btn + .rock-btn { border-left: 1px solid #242424; }
+    .rock-en { color: #0b5a0b; } .rock-dis { color: #7e1111; }
+    .rock-en.is-on { background: var(--taste-well); color: #36ff00; box-shadow: inset 0 1px 3px rgba(0,0,0,.55); }
+    .rock-dis.is-on { background: var(--taste-well); color: var(--taste-red); box-shadow: inset 0 1px 3px rgba(0,0,0,.55); }
+    .rock-en:disabled { opacity: .42; cursor: not-allowed; }
+    .estop-btn { position: relative; height: 21px; border: 1px solid #240707; border-radius: 2px; background: var(--taste-close); color: #f0d0d0; font: 700 11px/1 var(--taste-sans); cursor: pointer; overflow: hidden; }
+    .estop-btn:hover { background: #771818; color: #fff; }
+    .estop-btn.is-latched { background: #8f1108; border-color: #ff2c1a; color: #fff; }
+    .estop-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(255, 212, 59, .40); pointer-events: none; }
+    .estop-lbl { position: relative; z-index: 1; }
+    .right-col { display: flex; flex-direction: column; justify-content: space-between; padding: 1px 0; }
+    .timer-blk { display: grid; gap: 4px; }
+    .kv-top { display: flex; align-items: baseline; justify-content: space-between; font-size: 13px; }
+    .elapsed { font-size: 22px; line-height: 23px; color: #ececec; }
+    .match-bar { display: grid; grid-template-columns: 30fr 120fr; gap: 2px; height: 7px; background: #262626; border: 1px solid #1d1d1d; padding: 1px; cursor: pointer; }
+    .mb-seg { position: relative; background: #323232; overflow: hidden; }
+    .mb-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; }
+    .mb-auto .mb-fill { background: var(--taste-accent); }
+    .mb-crew .mb-fill { background: var(--taste-green); }
+    .meters { display: grid; gap: 6px; }
+    .m-row { display: grid; grid-template-columns: 1fr 94px; align-items: center; gap: 8px; font-size: 12.5px; }
+    .m-lbl { display: flex; align-items: center; justify-content: flex-end; gap: 6px; color: #dcdcdc; }
+    .bar-track { height: 11px; background: #2b2b2b; border: 1px solid #1f1f1f; padding: 1px; }
+    .bar-fill { height: 100%; background: var(--taste-amber); }
+    .bar-fill.green { background: var(--taste-green); }
+    .bottom-ops { display: grid; gap: 5px; }
+    .op-row { display: grid; grid-template-columns: 1fr 94px; align-items: center; gap: 8px; font-size: 12.5px; }
+    .op-row > span:first-child { text-align: right; color: #dcdcdc; }
+    .win-group { display: grid; grid-template-columns: 1fr 1fr; height: 23px; border: 1px solid #242424; }
+    .win-btn { border: 0; background: var(--taste-control); color: #9c9c9c; display: grid; place-items: center; cursor: pointer; padding: 0; }
+    .win-btn + .win-btn { border-left: 1px solid #242424; }
+    .win-btn.is-active { background: var(--taste-well); color: #d8d8d8; box-shadow: inset 0 1px 2px rgba(0,0,0,.45); }
+    .sel-wrap { position: relative; display: inline-block; width: 100%; height: 23px; }
+    .sel-wrap svg { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+    .station-sel, .dark-sel { appearance: none; -webkit-appearance: none; height: 23px; width: 100%; background: var(--taste-panel); color: #e6e6e6; border: 1px solid #242424; font: 400 11.5px var(--taste-sans); padding: 0 18px 0 6px; cursor: pointer; }
+    /* Diagnostics */
+    .diag-grid { grid-template-columns: 196px 1fr; gap: 10px; font-size: 11.5px; }
+    .pane-h { font-size: 12px; font-weight: 600; color: #ececec; margin-bottom: 3px; }
+    .diag-list { display: grid; gap: 3px; }
+    .diag-dot { display: flex; align-items: center; gap: 6px; color: #d6d6d6; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #292929; border: 1px solid #1d1d1d; flex: none; }
+    .dot.g { background: #52d000; } .dot.a { background: var(--taste-amber); }
+    .ver-col { display: flex; flex-direction: column; justify-content: space-between; }
+    .ver-box { background: #3f3f3f; border: 1px solid #2c2c2c; padding: 4px 6px; font-size: 11px; line-height: 1.38; color: #dcdcdc; height: 96px; overflow-y: auto; }
+    .diag-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .ds-btn { height: 23px; background: var(--taste-control); border: 1px solid #242424; color: #e8e8e8; font: 400 11.5px var(--taste-sans); cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); text-align: center; }
+    .ds-btn:hover { background: #575757; }
+    /* Setup (Settings) */
+    .setup-grid { grid-template-columns: 204px 1fr; gap: 10px; font-size: 11.5px; }
+    .fld-col { display: flex; flex-direction: column; justify-content: space-between; }
+    .fld label { display: block; color: #dcdcdc; margin-bottom: 2px; font-size: 11px; }
+    .light-inp { width: 100%; height: 22px; background: #d4d4d4; color: #111; border: 1px solid #242424; font: 400 12px var(--taste-sans); padding: 0 6px; }
+    .two-sel { display: grid; grid-template-columns: 1fr 68px; gap: 4px; }
+    .chk-row { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #dcdcdc; cursor: pointer; }
+    .chk-row input { accent-color: var(--taste-accent); margin: 0; }
+    .prac-col { display: flex; flex-direction: column; justify-content: space-between; }
+    .prac-row { display: grid; grid-template-columns: 1fr 48px; align-items: center; gap: 6px; text-align: right; color: #dcdcdc; font-size: 11px; }
+    .prac-row input { height: 20px; background: #d4d4d4; color: #111; border: 1px solid #242424; font: 400 11.5px var(--taste-sans); text-align: right; padding: 0 5px; }
+    /* Controllers */
+    .usb-grid { grid-template-columns: 184px 86px 30px 1fr; gap: 8px; font-size: 11.5px; }
+    .usb-list { border: 1px solid #252525; background: #525252; height: 120px; overflow: hidden; }
+    .usb-item { padding: 2px 6px; font-size: 11px; color: #cfcfcf; display: flex; justify-content: space-between; align-items: center; }
+    .usb-item.is-live { background: #177a15; color: #64ff00; }
+    .usb-item select { height: 17px; background: #2d2d2d; color: #e8e8e8; border: 1px solid #1d1d1d; font-size: 10px; }
+    .axis-row { position: relative; height: 15px; background: #2b2b2b; border: 1px solid #1d1d1d; margin-bottom: 5px; }
+    .axis-fill { height: 100%; background: #177a15; }
+    .axis-val { position: absolute; right: 3px; top: 0; font-size: 10px; line-height: 13px; color: #ececec; }
+    .btn-col { display: grid; grid-template-columns: 1fr; gap: 3px; align-content: start; }
+    .joy-btn { width: 15px; height: 11px; background: #2b2b2b; border: 1px solid #1c1c1c; padding: 0; cursor: pointer; }
+    .joy-btn.on { background: #4cff00; }
+    .pov-col { display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
+    .pov-ring { position: relative; width: 42px; height: 42px; margin-top: 2px; }
+    .pov-dot { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #2b2b2b; border: 1px solid #1c1c1c; }
+    .pov-dot.on { background: #4cff00; }
+    /* Power & Link */
+    .can-grid { grid-template-columns: 118px 98px 1fr; gap: 8px; font-size: 11.5px; align-content: start; }
+    .can-col { display: grid; gap: 5px; }
+    .can-h { font-weight: 600; color: #f0f0f0; border-bottom: 1px solid #353535; padding-bottom: 2px; }
+    .can-kv { display: flex; justify-content: space-between; color: #dcdcdc; }
+    /* Center Status Column */
+    .status-col { width: 156px; flex: none; display: flex; flex-direction: column; justify-content: space-between; padding: 3px 6px 6px; }
+    .team-row { display: flex; justify-content: space-between; font-size: 14.5px; padding: 0 6px; gap: 6px; }
+    .team-row strong { font-weight: 400; color: #f2f2f2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .batt-row { display: flex; align-items: center; justify-content: space-between; padding: 0 6px; }
+    .volts { font-size: 16.5px; color: #ececec; }
+    .leds { display: grid; gap: 5px; }
+    .led-row { display: flex; align-items: center; justify-content: flex-end; gap: 7px; font-size: 12px; color: #dfdfdf; }
+    .led { width: 20px; height: 8px; border: 1px solid #181818; }
+    .led.g { background: #4cff00; } .led.r { background: #ff1400; } .led.a { background: var(--taste-amber); }
+    .status-txt { text-align: center; font: 700 14.5px/1.22 var(--taste-sans); color: #f2f2f2; margin-top: 2px; }
+    /* Right Pane */
+    .msg-pane { flex: 1; min-width: 0; padding: 6px 10px 8px; display: flex; flex-direction: column; gap: 5px; }
+    .msg-head { display: flex; align-items: center; justify-content: space-between; height: 22px; flex: none; }
+    .msg-head-l { display: flex; align-items: center; gap: 8px; }
+    .logs-btn { height: 22px; padding: 0 10px; background: var(--taste-control); border: 1px solid #242424; color: #dcdcdc; font: 400 12px var(--taste-sans); cursor: pointer; }
+    .seg-win { display: flex; border: 1px solid #242424; }
+    .seg-btn { height: 21px; padding: 0 9px; border: 0; border-left: 1px solid #242424; background: var(--taste-control); color: #dcdcdc; font: 400 11.5px var(--taste-sans); cursor: pointer; }
+    .seg-btn:first-child { border-left: 0; }
+    .seg-btn.is-active { background: var(--taste-well); color: #fff; }
+    .msg-body { flex: 1; min-height: 0; display: flex; gap: 10px; }
+    .console-wrap { flex: 1; min-width: 0; display: flex; background: var(--taste-well); border: 1px solid #1d1d1d; }
+    .console-lines { flex: 1; padding: 4px 8px; font-size: 12px; line-height: 16px; overflow-y: auto; }
+    .console-lines .w { color: #d6c338; } .console-lines .c { color: #36b5e5; } .console-lines .s { color: #9c9c9c; }
+    .win-scroll { width: 16px; flex: none; background: #ededed; border-left: 1px solid #242424; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 2px 0; }
+    .win-arrow { font-size: 8px; color: #555; line-height: 10px; }
+    .win-thumb { width: 12px; height: 34px; background: #c8c8c8; margin-top: auto; margin-bottom: 10px; }
+    .charts-wrap { width: 440px; flex: none; display: flex; flex-direction: column; }
+    .charts-wrap.is-full { width: 100%; }
+    .charts-canvas { width: 100%; height: 156px; display: block; }
+    .rail-r { width: 36px; flex: none; display: flex; flex-direction: column; gap: 3px; }
+    .close-x { height: 36px; background: var(--taste-close); border: 1px solid #240707; border-right: 0; border-radius: 0 0 0 5px; display: grid; place-items: center; color: #b8b8b8; cursor: pointer; }
+    .close-x:hover { background: #771818; color: #fff; }
+    .r-tabs { flex: 1; display: flex; flex-direction: column; background: var(--taste-rail); border: 1px solid var(--taste-line); border-right: 0; border-radius: 6px 0 0 6px; overflow: hidden; }
+    .r-tab { position: relative; flex: 1; display: grid; place-items: center; background: transparent; border: 0; border-top: 1px solid #262626; color: #848484; cursor: pointer; padding: 0; }
+    .r-tab:first-child { border-top: 0; }
+    .r-tab.is-active { background: #383838; color: var(--taste-accent); }
+    .r-tab.is-active::before { content: ""; position: absolute; left: 1px; top: 4px; bottom: 4px; width: 4px; border-radius: 1px; background: var(--taste-accent); }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  </style>
+  <div class="ds-dock">
+    <div class="rail-l" role="tablist" aria-label="Driver Station Sections">
+      <button class="tab-btn is-active" data-ltab="op" type="button" title="Operation"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M3.6 10.5h16.8M12 14.2V21"/></svg></button>
+      <button class="tab-btn" data-ltab="diag" type="button" title="Diagnostics"><svg width="16" height="18" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="2" width="14" height="18" rx="1.5"/><circle cx="10" cy="9.5" r="4"/><path d="M10 9.5l2.5-2M6 16h8"/></svg></button>
+      <button class="tab-btn" data-ltab="setup" type="button" title="Setup"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.7 7.7 0 0 0 0-2l2-1.5-1.9-3.3-2.4 1a7.4 7.4 0 0 0-1.7-1l-.4-2.5h-3.8l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1L4.6 9.5 6.6 11a7.7 7.7 0 0 0 0 2l-2 1.5 1.9 3.3 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h3.8l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 1.9-3.3-2-1.5zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
+      <button class="tab-btn" data-ltab="usb" type="button" title="Controllers"><svg width="16" height="18" viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 21V5M10 4l-2 3h4l-2-3zM10 15l-4.5-3V9M10 12.5l4.5-2.5V8"/><circle cx="5.5" cy="8.5" r="1.3" fill="currentColor"/><rect x="13.2" y="6.8" width="2.6" height="2.6" fill="currentColor"/></svg></button>
+      <button class="tab-btn" data-ltab="pwr" type="button" title="Power & Link"><svg width="16" height="18" viewBox="0 0 20 24" fill="currentColor"><path d="M11.5 2L4 13h5.5L8 22l8.5-12H11z"/></svg></button>
+    </div>
+
+    <div class="panel var-pane">
+      <!-- Operation -->
+      <div class="tab-view op-grid is-active" data-lview="op">
+        <div class="left-col">
+          <div class="modes">
+            <button class="mode-btn" data-mode="Crewed" type="button">Crewed</button>
+            <button class="mode-btn" data-mode="Autonomous" type="button">Autonomous</button>
+            <button class="mode-btn is-active" data-mode="Match" type="button">Match</button>
+            <button class="mode-btn" data-mode="Test" type="button">Test</button>
+          </div>
+          <button class="pit-btn" type="button" data-pit><span class="pit-fill" data-pfill></span><span data-pit-lbl>Pit Safe</span><span data-pit-state>OFF</span></button>
+          <div class="safety-stack">
+            <div class="rocker">
+              <button class="rock-btn rock-en" type="button">Enable</button>
+              <button class="rock-btn rock-dis is-on" type="button">Disable</button>
+            </div>
+            <button class="estop-btn" type="button" data-estop><span class="estop-fill" data-efill></span><span class="estop-lbl" data-elbl>E-Stop</span></button>
+          </div>
+        </div>
+        <div class="div-v"></div>
+        <div class="right-col">
+          <div class="timer-blk">
+            <div class="kv-top"><span data-tlbl>Time Left</span><span class="elapsed" data-elapsed>2:30.0</span></div>
+            <div class="match-bar" data-bar title="Click to preview Match phase progress"><div class="mb-seg mb-auto"><div class="mb-fill" data-pauto></div></div><div class="mb-seg mb-crew"><div class="mb-fill" data-pcrew></div></div></div>
+          </div>
+          <div class="meters">
+            <div class="m-row">
+              <div class="m-lbl"><svg width="18" height="10" viewBox="0 0 22 12" fill="#c8c8c8"><path d="M0 5h6v2H0zM6 3h5l2-2h2v10h-2l-2-2H6zM15 3h6v1.8h-6zM15 7.2h6V9h-6z"/></svg>PC Battery</div>
+              <div class="bar-track"><div class="bar-fill green" style="width:94%"></div></div>
+            </div>
+            <div class="m-row">
+              <div class="m-lbl">PC CPU %</div>
+              <div class="bar-track"><div class="bar-fill" style="width:22%"></div></div>
+            </div>
+          </div>
+          <div class="bottom-ops">
+            <div class="op-row">
+              <span>Window</span>
+              <div class="win-group">
+                <button class="win-btn" type="button" title="Floating"><svg width="16" height="12" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5h12l-3-3M16 9H4l3 3"/></svg></button>
+                <button class="win-btn is-active" type="button" title="Docked"><svg width="16" height="12" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="14" height="10"/><path d="M2 9.5h14"/></svg></button>
+              </div>
+            </div>
+            <div class="op-row">
+              <span>Discipline</span>
+              <span class="sel-wrap"><select class="station-sel" data-disc-sel aria-label="Discipline"><option>The Sprint</option><option>The Lift</option><option selected>The Cycle</option><option>The Marksman</option><option>The Ascent</option></select><svg width="11" height="9" viewBox="0 0 14 12" fill="none" stroke="#9aa0a6" stroke-width="1.8" stroke-linejoin="round"><path d="M2 3l5 6 5-6z"/></svg></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Diagnostics -->
+      <div class="tab-view diag-grid" data-lview="diag">
+        <div>
+          <div class="pane-h">Communications</div>
+          <div class="diag-list">
+            <div class="diag-dot"><i class="dot g" data-d-5g></i><span>5 GHz Wi-Fi (-54 dBm)</span></div>
+            <div class="diag-dot"><i class="dot a" data-d-24g></i><span>2.4 GHz Standby (Fallback)</span></div>
+            <div class="diag-dot"><i class="dot" data-d-teth></i><span>Slack Tether (USB-Eth)</span></div>
+            <div class="diag-dot"><i class="dot g"></i><span>Robot (192.168.4.1)</span></div>
+            <div class="diag-dot"><i class="dot g"></i><span>Controllers (ID 0, ID 1)</span></div>
+          </div>
+        </div>
+        <div class="ver-col">
+          <div>
+            <div class="pane-h">Versions &amp; Info</div>
+            <div class="ver-box">DS: 2027.1 (macOS / Win)<br>Compute: RPi5 / STM32H7<br>FW: podium-v1.4.2 · 50 Hz<br>Link: <span data-diag-link>5 GHz Wi-Fi (Auto-Fallback)</span><br>Battery: <span data-diag-batt>LiPo · 11.84 V</span></div>
+          </div>
+          <div class="diag-btns">
+            <button class="ds-btn" type="button" data-log="Requested Robot Code restart">Restart Code</button>
+            <button class="ds-btn" type="button" data-log="Requested Onboard Compute reboot">Reboot Bot</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Setup (Settings) -->
+      <div class="tab-view setup-grid" data-lview="setup">
+        <div class="fld-col">
+          <div class="fld"><label for="c-team-inp">Team Name</label><input id="c-team-inp" class="light-inp" type="text" value="Terra" maxlength="24"></div>
+          <div class="fld">
+            <label for="c-link-sel">Control Link</label>
+            <span class="sel-wrap"><select id="c-link-sel" class="dark-sel"><option selected>5 GHz Wi-Fi</option><option>2.4 GHz Wi-Fi</option><option>Slack Tether</option></select><svg width="11" height="9" viewBox="0 0 14 12" fill="none" stroke="#9aa0a6" stroke-width="1.8" stroke-linejoin="round"><path d="M2 3l5 6 5-6z"/></svg></span>
+          </div>
+          <label class="chk-row"><input id="c-fallback" type="checkbox" checked><span>Auto-fallback wireless on dropout</span></label>
+          <div class="fld">
+            <label>Battery (Type / Cells)</label>
+            <div class="two-sel">
+              <span class="sel-wrap"><select id="c-chem" class="dark-sel" aria-label="Battery Type"><option selected>LiPo</option><option>LiFePO4</option><option>Li-Ion</option><option>NiMH</option><option>SLA</option></select><svg width="11" height="9" viewBox="0 0 14 12" fill="none" stroke="#9aa0a6" stroke-width="1.8" stroke-linejoin="round"><path d="M2 3l5 6 5-6z"/></svg></span>
+              <span class="sel-wrap"><select id="c-cells" class="dark-sel" aria-label="Series Cells"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><svg width="11" height="9" viewBox="0 0 14 12" fill="none" stroke="#9aa0a6" stroke-width="1.8" stroke-linejoin="round"><path d="M2 3l5 6 5-6z"/></svg></span>
+            </div>
+          </div>
+        </div>
+        <div class="prac-col">
+          <div class="pane-h" style="text-align:right;margin:0">Match Timing (s)</div>
+          <div class="prac-row"><span>Autonomous</span><input type="text" value="30" aria-label="Autonomous"></div>
+          <div class="prac-row"><span>Crewed</span><input type="text" value="120" aria-label="Crewed"></div>
+          <div class="prac-row"><span>Pit Safe Hold</span><input type="text" value="3.0" readonly aria-label="Pit Safe Hold"></div>
+          <div class="prac-row"><span>E-Stop Hold</span><input type="text" value="5.0" readonly aria-label="E-Stop Hold"></div>
+        </div>
+      </div>
+
+      <!-- Controllers -->
+      <div class="tab-view usb-grid" data-lview="usb">
+        <div style="display:flex;flex-direction:column;justify-content:space-between">
+          <div>
+            <div class="pane-h">Controller ID</div>
+            <div class="usb-list">
+              <div class="usb-item is-live"><span>DualSense</span><select aria-label="ID slot"><option selected>ID 0</option><option>ID 1</option><option>Off</option></select></div>
+              <div class="usb-item is-live"><span>F310 Pad</span><select aria-label="ID slot"><option>ID 0</option><option selected>ID 1</option><option>Off</option></select></div>
+              <div class="usb-item"><span>----</span><select aria-label="ID slot"><option>ID 2</option></select></div>
+              <div class="usb-item"><span>----</span><select aria-label="ID slot"><option>ID 3</option></select></div>
+            </div>
+          </div>
+          <button class="ds-btn" type="button" data-log="Rescanned HID controllers">↻ Rescan</button>
+        </div>
+        <div>
+          <div class="pane-h">Axes</div>
+          <div class="axis-row"><div class="axis-fill" style="width:52%"></div><span class="axis-val">0.04</span></div>
+          <div class="axis-row"><div class="axis-fill" style="width:48%"></div><span class="axis-val">-0.03</span></div>
+          <div class="axis-row"><div class="axis-fill" style="width:50%"></div><span class="axis-val">0.00</span></div>
+          <div class="axis-row"><div class="axis-fill" style="width:36%"></div><span class="axis-val">-0.14</span></div>
+          <div class="axis-row"><div class="axis-fill" style="width:42%"></div><span class="axis-val">-0.08</span></div>
+        </div>
+        <div>
+          <div class="pane-h" style="font-size:10.5px">Btns</div>
+          <div class="btn-col">
+            <button class="joy-btn on" type="button" aria-label="B1"></button><button class="joy-btn" type="button" aria-label="B2"></button>
+            <button class="joy-btn" type="button" aria-label="B3"></button><button class="joy-btn on" type="button" aria-label="B4"></button>
+            <button class="joy-btn" type="button" aria-label="B5"></button><button class="joy-btn" type="button" aria-label="B6"></button>
+            <button class="joy-btn" type="button" aria-label="B7"></button><button class="joy-btn" type="button" aria-label="B8"></button>
+          </div>
+        </div>
+        <div class="pov-col">
+          <div class="pane-h">POV</div>
+          <div class="pov-ring">
+            <i class="pov-dot" style="left:17px;top:0"></i><i class="pov-dot" style="left:29px;top:5px"></i><i class="pov-dot" style="left:34px;top:17px"></i>
+            <i class="pov-dot" style="left:29px;top:29px"></i><i class="pov-dot" style="left:17px;top:34px"></i><i class="pov-dot" style="left:5px;top:29px"></i>
+            <i class="pov-dot" style="left:0;top:17px"></i><i class="pov-dot" style="left:5px;top:5px"></i><i class="pov-dot on" style="left:17px;top:17px"></i>
+          </div>
+          <button class="ds-btn" style="width:100%;font-size:10.5px" type="button" data-log="Tested controller ID 0 rumble">Rumble</button>
+        </div>
+      </div>
+
+      <!-- Power & Link -->
+      <div class="tab-view can-grid" data-lview="pwr">
+        <div class="can-col">
+          <div class="can-h">Battery</div>
+          <div class="can-kv"><span>Type</span><span data-pwr-chem>LiPo</span></div>
+          <div class="can-kv"><span>Pack</span><span data-pwr-v>11.84 V</span></div>
+          <div class="can-kv"><span>Nominal</span><span data-pwr-nom>11.10 V</span></div>
+          <div class="can-kv"><span>Current</span><span>14.2 A</span></div>
+        </div>
+        <div class="can-col">
+          <div class="can-h">Rails &amp; Faults</div>
+          <div class="can-kv"><span>5V Logic</span><span>5.02 V</span></div>
+          <div class="can-kv"><span>3.3V MCU</span><span>3.31 V</span></div>
+          <div class="can-kv"><span>Brownouts</span><span>0</span></div>
+          <div class="can-kv"><span>E-Stops</span><span data-estop-cnt>0</span></div>
+        </div>
+        <div class="can-col">
+          <div class="can-h">Wireless / Tether</div>
+          <div class="can-kv"><span>Link</span><span data-pwr-link>5 GHz</span></div>
+          <div class="can-kv"><span>Fallback</span><span data-pwr-fb>Armed</span></div>
+          <div class="can-kv"><span>RSSI</span><span>-54 dBm</span></div>
+          <div class="can-kv"><span>Loss</span><span>0.0 %</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Always-Visible Status Column -->
+    <div class="status-col">
+      <div class="team-row"><span>Team</span><strong data-team-txt>Terra</strong></div>
+      <div class="batt-row">
+        <svg width="46" height="28" viewBox="0 0 50 32" aria-label="Robot Battery">
+          <rect x="7" y="1" width="9" height="4" fill="#8b9296"/><rect x="34" y="1" width="9" height="4" fill="#8b9296"/>
+          <rect x="2" y="5" width="46" height="25" fill="#2a2a2a" stroke="#8b9296" stroke-width="3"/>
+          <rect x="5" y="8" width="34" height="19" fill="#52d000" data-batt-fill/>
+        </svg>
+        <span class="volts" data-volts>11.84 V</span>
+      </div>
+      <div class="leds">
+        <div class="led-row"><span>Communications</span><i class="led g"></i></div>
+        <div class="led-row"><span>Robot Code</span><i class="led g"></i></div>
+        <div class="led-row"><span>Controllers</span><i class="led g"></i></div>
+      </div>
+      <div class="status-txt" data-status-txt>Match<br>Disabled</div>
+    </div>
+
+    <!-- Right Messages + Charts -->
+    <div class="panel msg-pane">
+      <div class="msg-head">
+        <div class="msg-head-l">
+          <button class="ds-btn" style="height:20px;width:22px;padding:0;display:grid;place-items:center" type="button" title="Message Filter" aria-label="Message Filter">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="#e0e0e0"><path d="M19.4 13a7.7 7.7 0 0 0 0-2l2-1.5-1.9-3.3-2.4 1a7.4 7.4 0 0 0-1.7-1l-.4-2.5h-3.8l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1L4.6 9.5 6.6 11a7.7 7.7 0 0 0 0 2l-2 1.5 1.9 3.3 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h3.8l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 1.9-3.3-2-1.5zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
+          </button>
+          <button class="logs-btn" type="button" data-logs-btn hidden>Logs ...</button>
+        </div>
+        <div class="seg-win" data-time-ctrl>
+          <button class="seg-btn" data-span="12s" type="button">12 s</button>
+          <button class="seg-btn is-active" data-span="1m" type="button">1 m</button>
+          <button class="seg-btn" data-span="5m" type="button">5 m</button>
+        </div>
+      </div>
+      <div class="msg-body">
+        <div class="console-wrap" data-msg-col>
+          <div class="console-lines" data-log-box>
+            <div><span class="c">Info</span> 1101 <span class="s">5 GHz link active (192.168.4.1) · Auto-fallback armed -> 2.4 GHz</span></div>
+            <div><span class="c">Info</span> 1102 <span class="s">Battery nominal: 11.84 V · 0 brownouts · Discipline: The Cycle</span></div>
+            <div><span class="w">Warning</span> 1104 <span class="c">Match Auto (0:30) locks console until 2:00.0</span> <span class="s">Driver Station</span></div>
+            <div><span class="s">[18:10:04] Terra · Controllers ID 0 (DualSense), ID 1 (F310) · Pit Safe OFF</span></div>
+          </div>
+          <div class="win-scroll" aria-hidden="true"><span class="win-arrow">▲</span><div class="win-thumb"></div><span class="win-arrow">▼</span></div>
+        </div>
+        <div class="charts-wrap" data-chart-col>
+          <canvas class="charts-canvas" width="440" height="156" aria-label="Link and battery telemetry charts"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="rail-r">
+      <button class="close-x" type="button" title="Close Driver Station" aria-label="Close"><svg width="13" height="13" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2.6"><path d="M2 2l10 10M12 2L2 12"/></svg></button>
+      <div class="r-tabs" role="tablist" aria-label="Right Pane View">
+        <button class="r-tab" data-rtab="msg" type="button" title="Messages"><svg width="16" height="12" viewBox="0 0 18 13" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="1" width="16" height="11" rx="1"/><path d="M1.5 1.5L9 7.5l7.5-6"/></svg></button>
+        <button class="r-tab" data-rtab="charts" type="button" title="Charts"><svg width="16" height="14" viewBox="0 0 18 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 9h3l2-6 3 10 3-8 2 4h3"/></svg></button>
+        <button class="r-tab is-active" data-rtab="both" type="button" title="Both"><svg width="16" height="13" viewBox="0 0 18 14" fill="currentColor"><rect x="1" y="1" width="16" height="2.2"/><rect x="1" y="4.5" width="7.2" height="8"/><rect x="9.8" y="4.5" width="7.2" height="8"/></svg></button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- 6. Controls: Mode stack, 3s-hold Pit Safe, 5s-hold E-Stop -->
+<template id="controls-states" data-name="Controls · mode stack, 3s Pit Safe hold and 5s E-Stop hold" data-w="660">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); font-variant-numeric: tabular-nums; }
+    .wrap { padding: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .card { background: var(--taste-panel); border: 1px solid var(--taste-line); border-radius: 6px; padding: 12px; display: grid; gap: 10px; align-content: start; }
+    .lbl { font-size: 11px; color: var(--taste-ink-soft); }
+    .modes { border: 1px solid #262626; display: flex; flex-direction: column; }
+    .m { height: 24px; padding: 0 10px; border: 0; border-top: 1px solid #282828; background: var(--taste-control); color: #dfdfdf; font: 400 12.5px/24px var(--taste-sans); text-align: left; cursor: pointer; }
+    .m:first-child { border-top: 0; }
+    .m:hover { background: #555; }
+    .m.on { background: var(--taste-well); color: #fff; box-shadow: inset 0 1px 2px rgba(0,0,0,.45); }
+    .pit { position: relative; height: 26px; border: 1px solid #7c6412; background: #3b3214; color: #ffd43b; font: 600 12px var(--taste-sans); display: flex; justify-content: space-between; align-items: center; padding: 0 9px; cursor: pointer; overflow: hidden; }
+    .pit-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(82, 208, 0, .35); }
+    .pit span { position: relative; z-index: 1; }
+    .rock { display: grid; grid-template-columns: 1fr 1fr; height: 44px; border: 1px solid #242424; }
+    .rock button { border: 0; font: 700 14px/1 var(--taste-sans); background: var(--taste-control); cursor: pointer; }
+    .rock button + button { border-left: 1px solid #242424; }
+    .en-off { color: #0b5a0b; } .dis-on { background: var(--taste-well) !important; color: var(--taste-red); }
+    .en-on { background: var(--taste-well) !important; color: #36ff00; } .dis-off { color: #7e1111; }
+    .estop { position: relative; height: 28px; border: 1px solid #ff2c1a; background: #8f1108; color: #fff; font: 700 12px var(--taste-sans); cursor: pointer; overflow: hidden; }
+    .estop-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(255, 212, 59, .38); }
+    .estop-txt { position: relative; z-index: 1; }
+    button:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: -2px; }
+  </style>
+  <div class="wrap">
+    <div class="card">
+      <div class="lbl">Mode stack + Pit Safe (click to lock, hold 3.0s to remove)</div>
+      <div class="modes">
+        <button class="m on" type="button">Match</button>
+        <button class="m" type="button">Crewed</button>
+        <button class="m" type="button">Autonomous</button>
+        <button class="m" type="button">Test</button>
+      </div>
+      <button class="pit" type="button" data-demo-pit><span class="pit-bar" data-demo-pbar></span><span data-demo-ptxt>Pit Safe · Hold 3.0s to Remove</span><span>ON</span></button>
+    </div>
+    <div class="card">
+      <div class="lbl">Safety rockers &amp; 5.0s hold-to-clear E-Stop</div>
+      <div class="rock"><button class="en-off" type="button">Enable</button><button class="dis-on" type="button">Disable</button></div>
+      <div class="rock"><button class="en-on" type="button">Enable</button><button class="dis-off" type="button">Disable</button></div>
+      <button class="estop" type="button" data-demo-estop><span class="estop-bar" data-demo-bar></span><span class="estop-txt" data-demo-txt>E-Stop Latched · Hold 5.0s to Clear</span></button>
+    </div>
+  </div>
+</template>
+
+<!-- 7. Indicators -->
+<template id="status-indicators" data-name="Indicators · battery states, link LEDs and wireless fallback" data-w="620">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); font-variant-numeric: tabular-nums; }
+    .wrap { padding: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .col { display: grid; gap: 10px; }
+    .batt-item { display: flex; align-items: center; gap: 12px; background: #262626; padding: 8px 12px; border: 1px solid var(--taste-line); border-radius: 4px; }
+    .v { font-size: 16px; }
+    .sub { font-size: 11px; color: var(--taste-ink-soft); }
+    .diag-panel { background: var(--taste-panel); border: 1px solid var(--taste-line); border-radius: 6px; padding: 12px 14px; display: grid; gap: 6px; font-size: 12px; }
+    .drow { display: flex; align-items: center; justify-content: space-between; }
+    .led { width: 20px; height: 8px; border: 1px solid #181818; }
+    .led.g { background: #4cff00; } .led.r { background: #ff1400; } .led.a { background: var(--taste-amber); }
+    .dot-row { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid #1b1b1b; background: #292929; }
+    .dot.g { background: #52d000; } .dot.a { background: var(--taste-amber); }
+  </style>
+  <div class="wrap">
+    <div class="col">
+      <div class="batt-item">
+        <svg width="46" height="28" viewBox="0 0 50 32"><rect x="7" y="1" width="9" height="4" fill="#8b9296"/><rect x="34" y="1" width="9" height="4" fill="#8b9296"/><rect x="2" y="5" width="46" height="25" fill="#2a2a2a" stroke="#8b9296" stroke-width="3"/><rect x="5" y="8" width="40" height="19" fill="#52d000"/></svg>
+        <div><div class="v">12.42 V</div><div class="sub">Battery full · Nominal</div></div>
+      </div>
+      <div class="batt-item">
+        <svg width="46" height="28" viewBox="0 0 50 32"><rect x="7" y="1" width="9" height="4" fill="#8b9296"/><rect x="34" y="1" width="9" height="4" fill="#8b9296"/><rect x="2" y="5" width="46" height="25" fill="#2a2a2a" stroke="#8b9296" stroke-width="3"/><rect x="5" y="8" width="16" height="19" fill="#dcae00"/></svg>
+        <div><div class="v">9.88 V</div><div class="sub">Under-load sag caution</div></div>
+      </div>
+      <div class="batt-item">
+        <svg width="46" height="28" viewBox="0 0 50 32"><rect x="7" y="1" width="9" height="4" fill="#8b9296"/><rect x="34" y="1" width="9" height="4" fill="#8b9296"/><rect x="2" y="5" width="46" height="25" fill="#2a2a2a" stroke="#8b9296" stroke-width="3"/></svg>
+        <div><div class="v">--.-- V</div><div class="sub">No Robot Communication</div></div>
+      </div>
+    </div>
+    <div class="diag-panel">
+      <div class="drow"><span>Communications</span><i class="led g"></i></div>
+      <div class="drow"><span>Robot Code</span><i class="led g"></i></div>
+      <div class="drow"><span>Controllers</span><i class="led r"></i></div>
+      <div style="height:1px;background:#323232;margin:2px 0"></div>
+      <div class="dot-row"><i class="dot g"></i><span>5 GHz Wi-Fi (-54 dBm)</span></div>
+      <div class="dot-row"><i class="dot a"></i><span>2.4 GHz Auto-Fallback Armed</span></div>
+      <div class="dot-row"><i class="dot"></i><span>Slack Tether (Disconnected)</span></div>
+    </div>
+  </div>
+</template>
+
+<!-- 8. Charts -->
+<template id="telemetry-charts" data-name="Charts · dual-axis wireless link and battery plots" data-w="600">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); font-variant-numeric: tabular-nums; }
+    .wrap { padding: 14px; }
+    .panel { background: var(--taste-panel); border: 1px solid var(--taste-line); border-radius: 6px; padding: 10px 12px; }
+    .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .btn { height: 22px; padding: 0 10px; background: var(--taste-control); border: 1px solid #242424; color: #e0e0e0; font: 400 11.5px var(--taste-sans); cursor: pointer; }
+    .seg { display: flex; border: 1px solid #242424; }
+    .seg button { height: 22px; padding: 0 10px; border: 0; border-left: 1px solid #242424; background: var(--taste-control); color: #dcdcdc; font: 400 11.5px var(--taste-sans); cursor: pointer; }
+    .seg button:first-child { border-left: 0; }
+    .seg button.on { background: var(--taste-well); color: #fff; }
+    button:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: -2px; }
+    canvas { width: 100%; height: 156px; display: block; }
+  </style>
+  <div class="wrap">
+    <div class="panel">
+      <div class="head">
+        <button class="btn" type="button" data-pause>Pause</button>
+        <div class="seg"><button type="button">12 s</button><button class="on" type="button">1 m</button><button type="button">5 m</button></div>
+      </div>
+      <canvas width="548" height="156" aria-label="Battery and wireless link charts"></canvas>
+    </div>
+  </div>
+</template>
+
+<!-- 9. Inputs -->
+<template id="controller-config" data-name="Inputs · controller ID assignment, axes and POV hat" data-w="580">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); font-variant-numeric: tabular-nums; }
+    .wrap { padding: 16px; }
+    .panel { background: var(--taste-panel); border: 1px solid var(--taste-line); border-radius: 6px; padding: 12px 14px; display: grid; grid-template-columns: 226px 110px 52px 1fr; gap: 12px; font-size: 12px; }
+    .h { font-weight: 600; color: #ececec; margin-bottom: 6px; }
+    .list { border: 1px solid #252525; background: #525252; }
+    .row { padding: 3px 7px; color: #cfcfcf; display: flex; justify-content: space-between; align-items: center; }
+    .row.live { background: #177a15; color: #64ff00; }
+    .row select { height: 19px; background: #2d2d2d; color: #e8e8e8; border: 1px solid #1d1d1d; font-size: 11px; }
+    .rescan { margin-top: 8px; height: 24px; width: 100%; background: var(--taste-control); border: 1px solid #242424; color: #e8e8e8; font: 400 12px var(--taste-sans); cursor: pointer; }
+    .ax { position: relative; height: 16px; background: #2b2b2b; border: 1px solid #1d1d1d; margin-bottom: 6px; }
+    .ax-f { height: 100%; background: #177a15; }
+    .ax span { position: absolute; right: 4px; top: 0; font-size: 10.5px; line-height: 14px; }
+    .jbs { display: grid; grid-template-columns: 16px 16px; gap: 4px; }
+    .jb { width: 16px; height: 12px; background: #2b2b2b; border: 1px solid #1c1c1c; padding: 0; cursor: pointer; }
+    .jb.on { background: #4cff00; }
+    .pov { position: relative; width: 46px; height: 46px; margin: 4px auto 10px; }
+    .pd { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #2b2b2b; border: 1px solid #1c1c1c; cursor: pointer; padding: 0; }
+    .pd.on { background: #4cff00; }
+    button:focus-visible, select:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: -2px; }
+  </style>
+  <div class="wrap">
+    <div class="panel">
+      <div>
+        <div class="h">Controller ID Map</div>
+        <div class="list">
+          <div class="row live"><span>DualSense Wireless</span><select aria-label="ID slot"><option selected>ID 0</option><option>ID 1</option><option>Off</option></select></div>
+          <div class="row live"><span>Logitech F310</span><select aria-label="ID slot"><option>ID 0</option><option selected>ID 1</option><option>Off</option></select></div>
+          <div class="row"><span>Xbox Pad (Spare)</span><select aria-label="ID slot"><option>ID 2</option><option selected>Off</option></select></div>
+          <div class="row"><span>----</span><select aria-label="ID slot"><option>ID 3</option></select></div>
+        </div>
+        <button class="rescan" type="button">↻ Rescan HID</button>
+      </div>
+      <div>
+        <div class="h">Axes</div>
+        <div class="ax"><div class="ax-f" style="width:52%"></div><span>0.04</span></div>
+        <div class="ax"><div class="ax-f" style="width:48%"></div><span>-0.03</span></div>
+        <div class="ax"><div class="ax-f" style="width:50%"></div><span>0.00</span></div>
+        <div class="ax"><div class="ax-f" style="width:40%"></div><span>-0.10</span></div>
+      </div>
+      <div>
+        <div class="h">Btns</div>
+        <div class="jbs">
+          <button class="jb on" type="button" aria-label="B1"></button><button class="jb" type="button" aria-label="B2"></button>
+          <button class="jb" type="button" aria-label="B3"></button><button class="jb on" type="button" aria-label="B4"></button>
+          <button class="jb" type="button" aria-label="B5"></button><button class="jb" type="button" aria-label="B6"></button>
+          <button class="jb" type="button" aria-label="B7"></button><button class="jb" type="button" aria-label="B8"></button>
+        </div>
+      </div>
+      <div>
+        <div class="h" style="text-align:center">POV</div>
+        <div class="pov">
+          <button class="pd" style="left:19px;top:0" type="button" aria-label="N"></button><button class="pd" style="left:32px;top:6px" type="button" aria-label="NE"></button>
+          <button class="pd" style="left:38px;top:19px" type="button" aria-label="E"></button><button class="pd" style="left:32px;top:32px" type="button" aria-label="SE"></button>
+          <button class="pd" style="left:19px;top:38px" type="button" aria-label="S"></button><button class="pd" style="left:6px;top:32px" type="button" aria-label="SW"></button>
+          <button class="pd" style="left:0;top:19px" type="button" aria-label="W"></button><button class="pd" style="left:6px;top:6px" type="button" aria-label="NW"></button>
+          <button class="pd on" style="left:19px;top:19px" type="button" aria-label="Center"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- 10. Motion -->
+<template id="motion" data-name="Motion · 3s Pit Safe release, 5s E-Stop hold and Match countdown" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); font-variant-numeric: tabular-nums; }
+    .wrap { padding: 18px; }
+    .panel { background: var(--taste-panel); border: 1px solid var(--taste-line); border-radius: 6px; padding: 12px 14px; display: grid; gap: 10px; }
+    .head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+    .btn { height: 22px; padding: 0 10px; background: var(--taste-control); border: 1px solid #242424; color: #e8e8e8; font: 400 11.5px var(--taste-sans); cursor: pointer; }
+    .bar { position: relative; height: 26px; background: #8f1108; border: 1px solid #ff2c1a; overflow: hidden; display: flex; align-items: center; justify-content: center; font: 700 12px var(--taste-sans); }
+    .fill { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255, 212, 59, .42); }
+    .lbl { position: relative; z-index: 1; }
+    .mbar { display: grid; grid-template-columns: 30fr 120fr; gap: 2px; height: 9px; background: #262626; border: 1px solid #1d1d1d; padding: 1px; }
+    .mseg { position: relative; background: #323232; }
+    .mfill { position: absolute; left: 0; top: 0; bottom: 0; }
+    button:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: -2px; }
+  </style>
+  <div class="wrap">
+    <div class="panel">
+      <div class="head"><span>5.0 s E-Stop Hold &amp; 2:30 Countdown Bar</span><button class="btn" type="button" data-m-pause>Pause</button></div>
+      <div class="bar"><div class="fill" data-m-fill style="width:100%"></div><span class="lbl" data-m-elbl>E-Stop Cleared -> Disabled</span></div>
+      <div class="mbar"><div class="mseg"><div class="mfill" data-m-pa style="width:100%;background:var(--taste-accent)"></div></div><div class="mseg"><div class="mfill" data-m-pc style="width:40%;background:var(--taste-green)"></div></div></div>
+    </div>
+  </div>
+</template>
+
+<!-- 11. Application -->
+<template id="application" data-name="Application · docked wireless fallback &amp; battery profile sheet" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); font-variant-numeric: tabular-nums; }
+    .wrap { padding: 12px; }
+    .strip { display: flex; align-items: stretch; height: 176px; gap: 6px; }
+    .rail { width: 32px; background: var(--taste-rail); border: 1px solid var(--taste-line); border-radius: 0 6px 6px 0; display: flex; flex-direction: column; overflow: hidden; }
+    .rail button { position: relative; flex: 1; background: transparent; border: 0; border-top: 1px solid #262626; color: #848484; cursor: pointer; display: grid; place-items: center; }
+    .rail button:first-child { border-top: 0; }
+    .rail button.on { background: #383838; color: var(--taste-accent); }
+    .rail button.on::after { content: ""; position: absolute; right: 1px; top: 3px; bottom: 3px; width: 4px; background: var(--taste-accent); }
+    .panel { flex: 1; background: var(--taste-panel); border: 1px solid var(--taste-line); border-radius: 6px; box-shadow: inset 0 1px 0 var(--taste-bevel); padding: 10px 12px; display: grid; grid-template-columns: 184px 1px 1fr; gap: 12px; }
+    .div { background: #2c2c2c; }
+    .col { display: flex; flex-direction: column; justify-content: space-between; }
+    .sel-list { border: 1px solid #262626; display: flex; flex-direction: column; }
+    .sel-list button { height: 24px; padding: 0 8px; border: 0; border-top: 1px solid #282828; background: var(--taste-control); color: #dcdcdc; font: 400 12px/24px var(--taste-sans); text-align: left; cursor: pointer; }
+    .sel-list button:first-child { border-top: 0; }
+    .sel-list button.on { background: var(--taste-well); color: #fff; }
+    .rock { display: grid; grid-template-columns: 1fr 1fr; height: 38px; border: 1px solid #242424; }
+    .rock button { border: 0; background: var(--taste-control); font: 700 12px/1 var(--taste-sans); cursor: pointer; }
+    .rock button + button { border-left: 1px solid #242424; }
+    .rock .arm { color: #0b5a0b; } .rock .arm.on { background: var(--taste-well); color: #36ff00; }
+    .rock .hold { color: #7e1111; } .rock .hold.on { background: var(--taste-well); color: var(--taste-amber); }
+    .well { background: var(--taste-well); border: 1px solid #1d1d1d; padding: 8px 10px; display: grid; gap: 6px; font-size: 11.5px; }
+    .chk { display: flex; justify-content: space-between; align-items: center; }
+    .led { width: 20px; height: 8px; border: 1px solid #181818; background: #4cff00; }
+    .led.a { background: var(--taste-amber); }
+    .pose { display: flex; justify-content: space-between; font-size: 11.5px; color: #dcdcdc; }
+    button:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: -2px; }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div class="rail">
+        <button class="on" type="button" aria-label="Link"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg></button>
+        <button type="button" aria-label="Battery"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="18" height="10" rx="1"/><path d="M22 10v4"/></svg></button>
+      </div>
+      <div class="panel">
+        <div class="col">
+          <div class="sel-list">
+            <button class="on" type="button">5 GHz Primary -> 2.4 GHz</button>
+            <button type="button">2.4 GHz Primary -> 5 GHz</button>
+            <button type="button">Slack Tether Only</button>
+          </div>
+          <div class="rock">
+            <button class="arm on" type="button">Fallback On</button>
+            <button class="hold" type="button">Manual</button>
+          </div>
+        </div>
+        <div class="div"></div>
+        <div class="col">
+          <div class="well">
+            <div class="chk"><span>Primary Band (5 GHz Ch 149 · -54 dBm)</span><i class="led"></i></div>
+            <div class="chk"><span>Standby Band Armed (2.4 GHz Ch 6)</span><i class="led a" data-app-led></i></div>
+            <div class="chk"><span>Auto-Failover Threshold (800 ms loss)</span><i class="led"></i></div>
+            <div class="chk"><span>Team Terra · Battery 11.84 V Nominal</span><i class="led"></i></div>
+          </div>
+          <div class="pose"><span>Active Profile</span><strong>LiPo · Auto-Fallback Armed</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+  const BATT_SPECS = {
+    LiPo: { nom: 3.7, full: 4.2, low: 3.3 },
+    LiFePO4: { nom: 3.2, full: 3.65, low: 2.8 },
+    'Li-Ion': { nom: 3.6, full: 4.2, low: 3.1 },
+    NiMH: { nom: 1.2, full: 1.45, low: 1.0 },
+    SLA: { nom: 2.0, full: 2.25, low: 1.75 }
+  }
+
+  function drawClassicSdcCharts(canvas, span, tickPhase, battCfg) {
+    const cfg = battCfg || { chem: 'LiPo', cells: 3 }
+    const spec = BATT_SPECS[cfg.chem] || BATT_SPECS.LiPo
+    const vMin = Math.floor(spec.low * cfg.cells - 0.5)
+    const vMax = Math.ceil(spec.full * cfg.cells + 0.5)
+    const vNom = spec.nom * cfg.cells + 0.7
+
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    const w = canvas.clientWidth || parseInt(canvas.getAttribute('width'), 10) || 440
+    const h = canvas.clientHeight || parseInt(canvas.getAttribute('height'), 10) || 156
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr)
+      canvas.height = Math.round(h * dpr)
+    }
+    const ctx = canvas.getContext('2d')
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.clearRect(0, 0, w, h)
+    const padL = 34, padR = 34, padT = 6, mid = Math.round(h * 0.45), gap = 8, bot = h - 22
+    const pw = w - padL - padR
+    const drawPlot = (y0, y1, lMax, lMin, rMax) => {
+      ctx.fillStyle = '#2d2d2d'
+      ctx.fillRect(padL, y0, pw, y1 - y0)
+      ctx.strokeStyle = '#555'
+      ctx.lineWidth = 1
+      ctx.strokeRect(padL + 0.5, y0 + 0.5, pw - 1, y1 - y0 - 1)
+      ctx.fillStyle = '#cfcfcf'
+      ctx.font = '10px system-ui, -apple-system, "Segoe UI", sans-serif'
+      ctx.textAlign = 'right'
+      ctx.fillText(String(lMax), padL - 4, y0 + 8)
+      ctx.fillText(String(lMin), padL - 4, y1)
+      ctx.textAlign = 'left'
+      ctx.fillText(String(rMax), padL + pw + 4, y0 + 8)
+      ctx.fillText('0', padL + pw + 4, y1)
+    }
+    drawPlot(padT, mid, 100, 0, 100)
+    drawPlot(mid + gap, bot - 14, vMax, vMin, 100)
+
+    const bandY = bot - 14
+    const segs = [
+      { f: 0.30, c: '#5d5d5d' },
+      { f: 0.20, c: '#00c8ff' },
+      { f: 0.40, c: '#2cd400' },
+      { f: 0.10, c: '#5d5d5d' },
+    ]
+    let sx = padL
+    for (const s of segs) {
+      const sw = pw * s.f
+      ctx.fillStyle = s.c
+      ctx.fillRect(sx, bandY, sw, 11)
+      sx += sw
+    }
+    ctx.strokeStyle = '#484848'
+    ctx.strokeRect(padL + 0.5, bandY + 0.5, pw - 1, 10)
+
+    const N = 48
+    ctx.strokeStyle = '#e0c400'
+    ctx.lineWidth = 1.4
+    ctx.beginPath()
+    for (let i = 0; i <= N; i++) {
+      const x = padL + (i / N) * pw
+      const y = mid - 2
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)
+    }
+    ctx.stroke()
+
+    ctx.strokeStyle = '#4cff00'
+    ctx.beginPath()
+    for (let i = 0; i <= N; i++) {
+      const x = padL + (i / N) * pw
+      const v = 4.2 + Math.sin((i + tickPhase) * 0.6) * 1.8 + (i % 9 === 0 ? 2 : 0)
+      const y = mid - 1 - (v / 100) * (mid - padT - 4)
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)
+    }
+    ctx.stroke()
+
+    const p2Top = mid + gap, p2Bot = bot - 14
+    ctx.strokeStyle = '#e0c400'
+    ctx.beginPath()
+    for (let i = 0; i <= N; i++) {
+      const x = padL + (i / N) * pw
+      const dip = i > 18 && i < 38 ? 0.5 + Math.sin((i + tickPhase) * 0.5) * 0.18 : 0
+      const v = vNom - dip
+      const norm = Math.max(0, Math.min(1, (v - vMin) / (vMax - vMin)))
+      const y = p2Bot - norm * (p2Bot - p2Top - 2)
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)
+    }
+    ctx.stroke()
+
+    ctx.strokeStyle = '#ff2222'
+    ctx.beginPath()
+    for (let i = 0; i <= N; i++) {
+      const x = padL + (i / N) * pw
+      const c = 21 + Math.sin((i + tickPhase) * 0.45) * 5 + (i > 18 && i < 38 ? 8 : 0)
+      const y = p2Bot - (c / 100) * (p2Bot - p2Top - 2)
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)
+    }
+    ctx.stroke()
+
+    const drawSide = (text, x, y, dotColor) => {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(-Math.PI / 2)
+      ctx.fillStyle = '#cfcfcf'
+      ctx.font = '10px system-ui, -apple-system, "Segoe UI", sans-serif'
+      ctx.textAlign = 'center'
+      ctx.fillText(text, 0, 0)
+      ctx.restore()
+      ctx.fillStyle = dotColor
+      ctx.beginPath()
+      ctx.arc(x - 3, y + 20, 2.5, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    drawSide('Loss %', 12, Math.round(mid * 0.5), '#e0c400')
+    drawSide('Volts', 12, Math.round((mid + gap + bot - 14) * 0.5), '#e0c400')
+    drawSide('msecs', w - 8, Math.round(mid * 0.5), '#4cff00')
+    drawSide('CPU %', w - 8, Math.round((mid + gap + bot - 14) * 0.5), '#ff2222')
+
+    const ly = h - 5
+    ctx.font = '10px system-ui, -apple-system, "Segoe UI", sans-serif'
+    ctx.fillStyle = '#cfcfcf'
+    ctx.textAlign = 'left'
+    ctx.fillText('18:09', padL, ly)
+    const items = [['Disable', '#767676', 92], ['Auto', '#00c8ff', 146], ['Crewed', '#2cd400', 188], ['Test', '#ff9000', 238]]
+    for (const [name, col, x] of items) {
+      ctx.fillStyle = col
+      ctx.beginPath()
+      ctx.arc(x, ly - 3.5, 2.8, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#d8d8d8'
+      ctx.fillText(name, x + 5, ly)
+    }
+    ctx.textAlign = 'right'
+    ctx.fillText(span === '12s' ? '18:10:12' : '18:10', padL + pw, ly)
+  }
+
+  function wireClassicCore(root, opts) {
+    const modes = root.querySelectorAll('.mode-btn')
+    const en = root.querySelector('.rock-en')
+    const dis = root.querySelector('.rock-dis')
+    const pitBtn = root.querySelector(opts.pitSel)
+    const pfill = root.querySelector(opts.pfillSel)
+    const pitLbl = root.querySelector(opts.pitLblSel)
+    const pitState = root.querySelector(opts.pitStateSel)
+    const estopBtn = root.querySelector(opts.estopSel)
+    const efill = root.querySelector(opts.efillSel)
+    const elbl = root.querySelector(opts.elblSel)
+    const status = root.querySelector(opts.statusSel)
+    const tlbl = root.querySelector(opts.tlblSel)
+    const timeEl = root.querySelector(opts.timeSel)
+    const bar = root.querySelector(opts.barSel)
+    const pauto = root.querySelector(opts.pautoSel)
+    const pcrew = root.querySelector(opts.pcrewSel)
+    const pushLog = opts.pushLog || (() => {})
+    const onEstopCount = opts.onEstopCount || (() => {})
+
+    const DUR = { Match: 150, Autonomous: 30, Crewed: 120, Test: 0 }
+    let mode = 'Match', enabled = false, pitSafe = false, estop = false
+    let rem = 150.0, elapsedTest = 0
+    let pitStart = 0, pitRaf = 0, eStart = 0, eRaf = 0
+
+    const fmt = (sec) => `${Math.floor(sec / 60)}:${(sec % 60).toFixed(1).padStart(4, '0')}`
+
+    const sync = () => {
+      en.disabled = pitSafe || estop
+      en.classList.toggle('is-on', enabled && !pitSafe && !estop)
+      dis.classList.toggle('is-on', !enabled || pitSafe || estop)
+      pitBtn.classList.toggle('is-on', pitSafe)
+      if (!pitStart) {
+        pfill.style.width = '0%'
+        pitLbl.textContent = 'Pit Safe'
+        pitState.textContent = pitSafe ? 'HOLD 3s' : 'OFF'
+      }
+      estopBtn.classList.toggle('is-latched', estop)
+      if (!estop) { efill.style.width = '0%'; elbl.textContent = 'E-Stop' }
+      else if (!eStart) { elbl.textContent = 'E-Stop · Hold 5s' }
+
+      if (mode === 'Match') {
+        const spent = 150 - rem
+        pauto.style.width = `${Math.min(100, (spent / 30) * 100)}%`
+        pcrew.style.width = `${Math.max(0, Math.min(100, ((spent - 30) / 120) * 100))}%`
+        timeEl.textContent = fmt(rem)
+        tlbl.textContent = 'Time Left'
+      } else if (mode === 'Autonomous') {
+        pauto.style.width = `${Math.min(100, ((30 - rem) / 30) * 100)}%`
+        pcrew.style.width = '0%'
+        timeEl.textContent = fmt(rem)
+        tlbl.textContent = 'Time Left'
+      } else if (mode === 'Crewed') {
+        pauto.style.width = '0%'
+        pcrew.style.width = `${Math.min(100, ((120 - rem) / 120) * 100)}%`
+        timeEl.textContent = fmt(rem)
+        tlbl.textContent = 'Time Left'
+      } else {
+        pauto.style.width = '0%'; pcrew.style.width = '0%'
+        timeEl.textContent = fmt(elapsedTest)
+        tlbl.textContent = 'Elapsed Time'
+      }
+
+      if (estop) status.innerHTML = 'E-Stop<br>Hold 5.0s'
+      else if (pitSafe) status.innerHTML = 'Pit Safe<br>Inhibited'
+      else if (enabled && mode === 'Match' && rem > 120) status.innerHTML = 'Match Auto<br>Locked'
+      else if (enabled && mode === 'Match') status.innerHTML = 'Crewed<br>Enabled'
+      else status.innerHTML = `${mode}<br>${enabled ? 'Enabled' : 'Disabled'}`
+    }
+
+    modes.forEach((b) => b.addEventListener('click', () => {
+      modes.forEach((x) => x.classList.remove('is-active'))
+      b.classList.add('is-active')
+      mode = b.dataset.mode
+      enabled = false; rem = DUR[mode]; elapsedTest = 0
+      sync()
+    }))
+
+    // Pit Safe: 0ms click to engage, 3.0s hold to remove
+    const startPitHold = () => {
+      if (!pitSafe) {
+        pitSafe = true; enabled = false
+        pushLog('Pit Safe engaged (hold 3.0s to remove)')
+        sync()
+        return
+      }
+      pitStart = performance.now()
+      const step = (now) => {
+        if (!pitStart) return
+        const pct = Math.min(1, (now - pitStart) / 3000)
+        pfill.style.width = `${(pct * 100).toFixed(1)}%`
+        pitLbl.textContent = `Hold ${(3 - pct * 3).toFixed(1)}s`
+        pitState.textContent = 'WAIT'
+        if (pct >= 1) {
+          pitStart = 0; pitSafe = false
+          pushLog('Pit Safe removed after 3.0s continuous hold')
+          sync()
+          return
+        }
+        pitRaf = requestAnimationFrame(step)
+      }
+      pitRaf = requestAnimationFrame(step)
+    }
+    const cancelPitHold = () => {
+      if (!pitStart) return
+      pitStart = 0; cancelAnimationFrame(pitRaf); pfill.style.width = '0%'; sync()
+    }
+    pitBtn.addEventListener('pointerdown', startPitHold)
+    pitBtn.addEventListener('pointerup', cancelPitHold)
+    pitBtn.addEventListener('pointerleave', cancelPitHold)
+    pitBtn.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); startPitHold() } })
+    pitBtn.addEventListener('keyup', cancelPitHold)
+
+    en.addEventListener('click', () => {
+      if (pitSafe || estop) return
+      if (mode !== 'Test' && rem <= 0) rem = DUR[mode]
+      enabled = true
+      pushLog(`${mode} Enabled`)
+      sync()
+    })
+    dis.addEventListener('click', () => {
+      enabled = false
+      pushLog(`${mode} Disabled`)
+      sync()
+    })
+
+    // E-Stop: 0ms latch, 5.0s hold to clear
+    const startEHold = () => {
+      if (!estop) {
+        estop = true; enabled = false
+        onEstopCount()
+        pushLog('E-STOP LATCHED (hold 5.0s to clear)')
+        sync()
+        return
+      }
+      eStart = performance.now()
+      const step = (now) => {
+        if (!eStart) return
+        const pct = Math.min(1, (now - eStart) / 5000)
+        efill.style.width = `${(pct * 100).toFixed(1)}%`
+        elbl.textContent = `Clearing ${(5 - pct * 5).toFixed(1)}s`
+        if (pct >= 1) {
+          eStart = 0; estop = false
+          pushLog('E-Stop cleared via 5.0s continuous hold')
+          sync()
+          return
+        }
+        eRaf = requestAnimationFrame(step)
+      }
+      eRaf = requestAnimationFrame(step)
+    }
+    const cancelEHold = () => {
+      if (!eStart) return
+      eStart = 0; cancelAnimationFrame(eRaf); efill.style.width = '0%'; sync()
+    }
+    estopBtn.addEventListener('pointerdown', startEHold)
+    estopBtn.addEventListener('pointerup', cancelEHold)
+    estopBtn.addEventListener('pointerleave', cancelEHold)
+    estopBtn.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); startEHold() } })
+    estopBtn.addEventListener('keyup', cancelEHold)
+
+    // Scrub Match progress bar to preview Auto->Crewed swap cleanly
+    bar.addEventListener('click', (e) => {
+      if (mode !== 'Match') return
+      const rect = bar.getBoundingClientRect()
+      const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
+      rem = Math.max(0, Math.min(150, 150 * (1 - frac)))
+      sync()
+    })
+
+    const timer = setInterval(() => {
+      if (!enabled) return
+      if (mode === 'Test') {
+        elapsedTest += 0.1
+        sync()
+        return
+      }
+      const prev = rem
+      rem = Math.max(0, rem - 0.1)
+      if (mode === 'Match' && prev > 120 && rem <= 120) {
+        pushLog('2:00.0 left: Match Auto -> Crewed Phase unlocked')
+      }
+      if (rem <= 0) {
+        enabled = false
+        pushLog(`${mode} countdown complete — Disabled`)
+      }
+      sync()
+    }, 100)
+
+    sync()
+    return () => { clearInterval(timer); cancelAnimationFrame(pitRaf); cancelAnimationFrame(eRaf) }
+  }
+
+  taste.setup('signature', (root) => wireClassicCore(root, {
+    pitSel: '[data-sig-pit]', pfillSel: '[data-sig-pfill]', pitLblSel: '[data-sig-pit-lbl]', pitStateSel: '[data-sig-pit-state]',
+    estopSel: '[data-sig-estop]', efillSel: '[data-sig-efill]', elblSel: '[data-sig-elbl]',
+    statusSel: '[data-sig-status]', tlblSel: '[data-sig-tlbl]', timeSel: '[data-sig-time]',
+    barSel: '[data-sig-bar]', pautoSel: '[data-sig-pauto]', pcrewSel: '[data-sig-pcrew]'
+  }))
+
+  taste.setup('layout', (root) => {
+    const ltabs = root.querySelectorAll('[data-ltab]')
+    const lviews = root.querySelectorAll('[data-lview]')
+    ltabs.forEach((b) => b.addEventListener('click', () => {
+      ltabs.forEach((x) => x.classList.remove('is-active'))
+      lviews.forEach((x) => x.classList.remove('is-active'))
+      b.classList.add('is-active')
+      root.querySelector(`[data-lview="${b.dataset.ltab}"]`).classList.add('is-active')
+    }))
+
+    const rtabs = root.querySelectorAll('[data-rtab]')
+    const msgCol = root.querySelector('[data-msg-col]')
+    const chartCol = root.querySelector('[data-chart-col]')
+    const timeCtrl = root.querySelector('[data-time-ctrl]')
+    const logsBtn = root.querySelector('[data-logs-btn]')
+    const canvas = root.querySelector('.charts-canvas')
+    let span = '1m', phase = 0
+    const battCfg = { chem: 'LiPo', cells: 3 }
+
+    const setRightView = (mode) => {
+      rtabs.forEach((x) => x.classList.toggle('is-active', x.dataset.rtab === mode))
+      msgCol.style.display = mode === 'charts' ? 'none' : 'flex'
+      chartCol.style.display = mode === 'msg' ? 'none' : 'flex'
+      chartCol.classList.toggle('is-full', mode === 'charts')
+      timeCtrl.style.visibility = mode === 'msg' ? 'hidden' : 'visible'
+      logsBtn.hidden = mode !== 'charts'
+      canvas.style.width = mode === 'charts' ? '1238px' : '440px'
+      drawClassicSdcCharts(canvas, span, phase, battCfg)
+    }
+    rtabs.forEach((b) => b.addEventListener('click', () => setRightView(b.dataset.rtab)))
+    setRightView('both')
+
+    root.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', () => {
+      root.querySelectorAll('.seg-btn').forEach((x) => x.classList.remove('is-active'))
+      b.classList.add('is-active')
+      span = b.dataset.span
+      drawClassicSdcCharts(canvas, span, phase, battCfg)
+    }))
+
+    const logBox = root.querySelector('[data-log-box]')
+    const pushLog = (text) => {
+      const d = document.createElement('div')
+      d.innerHTML = `<span class="c">Info</span> 1109 <span class="s">${text}</span>`
+      logBox.prepend(d)
+    }
+
+    const teamInp = root.querySelector('#c-team-inp')
+    const teamTxt = root.querySelector('[data-team-txt]')
+    teamInp.addEventListener('input', () => { teamTxt.textContent = teamInp.value.trim() || 'Team' })
+
+    // Control link & Auto-fallback in Settings
+    const linkSel = root.querySelector('#c-link-sel')
+    const fbChk = root.querySelector('#c-fallback')
+    const diagLink = root.querySelector('[data-diag-link]')
+    const pwrLink = root.querySelector('[data-pwr-link]')
+    const pwrFb = root.querySelector('[data-pwr-fb]')
+    const d5g = root.querySelector('[data-d-5g]')
+    const d24g = root.querySelector('[data-d-24g]')
+    const dteth = root.querySelector('[data-d-teth]')
+
+    const syncLink = () => {
+      const v = linkSel.value
+      const isTether = v === 'Slack Tether'
+      fbChk.disabled = isTether
+      const fbOn = !isTether && fbChk.checked
+      d5g.className = v === '5 GHz Wi-Fi' ? 'dot g' : (fbOn && v === '2.4 GHz Wi-Fi' ? 'dot a' : 'dot')
+      d24g.className = v === '2.4 GHz Wi-Fi' ? 'dot g' : (fbOn && v === '5 GHz Wi-Fi' ? 'dot a' : 'dot')
+      dteth.className = isTether ? 'dot g' : 'dot'
+      diagLink.textContent = isTether ? 'Slack Tether' : `${v}${fbOn ? ' (Auto-Fallback)' : ''}`
+      pwrLink.textContent = v.replace(' Wi-Fi', '')
+      pwrFb.textContent = isTether ? 'N/A' : (fbOn ? 'Armed' : 'Off')
+    }
+    linkSel.addEventListener('change', () => { syncLink(); pushLog(`Control Link -> ${linkSel.value}`) })
+    fbChk.addEventListener('change', () => { syncLink(); pushLog(`Wireless Auto-Fallback -> ${fbChk.checked ? 'Armed' : 'Disabled'}`) })
+
+    // Battery Type / Cells configuration in Settings (no "3S" overlabeling on main UI)
+    const chemSel = root.querySelector('#c-chem')
+    const cellsSel = root.querySelector('#c-cells')
+    const voltsEl = root.querySelector('[data-volts]')
+    const battFill = root.querySelector('[data-batt-fill]')
+    const pwrChem = root.querySelector('[data-pwr-chem]')
+    const pwrV = root.querySelector('[data-pwr-v]')
+    const pwrNom = root.querySelector('[data-pwr-nom]')
+    const diagBatt = root.querySelector('[data-diag-batt]')
+    const syncBatt = () => {
+      battCfg.chem = chemSel.value
+      battCfg.cells = parseInt(cellsSel.value, 10) || 3
+      const spec = BATT_SPECS[battCfg.chem]
+      const nom = spec.nom * battCfg.cells
+      const cur = (nom + 0.74).toFixed(2)
+      voltsEl.textContent = `${cur} V`
+      pwrChem.textContent = battCfg.chem
+      pwrV.textContent = `${cur} V`
+      pwrNom.textContent = `${nom.toFixed(2)} V`
+      diagBatt.textContent = `${battCfg.chem} · ${cur} V`
+      battFill.setAttribute('width', '34')
+      drawClassicSdcCharts(canvas, span, phase, battCfg)
+    }
+    chemSel.addEventListener('change', () => { syncBatt(); pushLog(`Battery profile -> ${chemSel.value}`) })
+    cellsSel.addEventListener('change', () => { syncBatt(); pushLog(`Battery pack updated (${voltsEl.textContent})`) })
+
+    root.querySelector('[data-disc-sel]').addEventListener('change', (e) => pushLog(`Discipline -> ${e.target.value}`))
+
+    let estops = 0
+    const estopCnt = root.querySelector('[data-estop-cnt]')
+    const cleanupCore = wireClassicCore(root, {
+      pitSel: '[data-pit]', pfillSel: '[data-pfill]', pitLblSel: '[data-pit-lbl]', pitStateSel: '[data-pit-state]',
+      estopSel: '[data-estop]', efillSel: '[data-efill]', elblSel: '[data-elbl]',
+      statusSel: '[data-status-txt]', tlblSel: '[data-tlbl]', timeSel: '[data-elapsed]',
+      barSel: '[data-bar]', pautoSel: '[data-pauto]', pcrewSel: '[data-pcrew]',
+      pushLog,
+      onEstopCount: () => { estops++; estopCnt.textContent = String(estops) }
+    })
+
+    root.querySelectorAll('[data-log]').forEach((b) => b.addEventListener('click', () => pushLog(b.dataset.log)))
+    root.querySelectorAll('.joy-btn').forEach((b) => b.addEventListener('click', () => b.classList.toggle('on')))
+
+    const ro = new ResizeObserver(() => drawClassicSdcCharts(canvas, span, phase, battCfg))
+    ro.observe(canvas)
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const id = setInterval(() => {
+      if (!reduced) { phase += 0.35; drawClassicSdcCharts(canvas, span, phase, battCfg) }
+    }, 450)
+    return () => { cleanupCore(); clearInterval(id); ro.disconnect() }
+  })
+
+  taste.setup('controls-states', (root) => {
+    const pbtn = root.querySelector('[data-demo-pit]')
+    const pbar = root.querySelector('[data-demo-pbar]')
+    const ptxt = root.querySelector('[data-demo-ptxt]')
+    let pit = true, pStart = 0, pRaf = 0
+    const pDown = () => {
+      if (!pit) { pit = true; pbar.style.width = '0%'; ptxt.textContent = 'Pit Safe · Hold 3.0s to Remove'; return }
+      pStart = performance.now()
+      const step = (now) => {
+        if (!pStart) return
+        const p = Math.min(1, (now - pStart) / 3000)
+        pbar.style.width = `${(p * 100).toFixed(1)}%`
+        ptxt.textContent = `Removing ${(3 - p * 3).toFixed(1)}s`
+        if (p >= 1) { pStart = 0; pit = false; pbar.style.width = '0%'; ptxt.textContent = 'Removed -> Click to Engage Pit Safe'; return }
+        pRaf = requestAnimationFrame(step)
+      }
+      pRaf = requestAnimationFrame(step)
+    }
+    const pUp = () => { if (pStart) { pStart = 0; cancelAnimationFrame(pRaf); pbar.style.width = '0%'; ptxt.textContent = 'Pit Safe · Hold 3.0s to Remove' } }
+    pbtn.addEventListener('pointerdown', pDown); pbtn.addEventListener('pointerup', pUp); pbtn.addEventListener('pointerleave', pUp)
+
+    const btn = root.querySelector('[data-demo-estop]')
+    const bar = root.querySelector('[data-demo-bar]')
+    const txt = root.querySelector('[data-demo-txt]')
+    let latched = true, start = 0, raf = 0
+    const down = () => {
+      if (!latched) { latched = true; bar.style.width = '0%'; txt.textContent = 'E-Stop Latched · Hold 5.0s to Clear'; return }
+      start = performance.now()
+      const step = (now) => {
+        if (!start) return
+        const p = Math.min(1, (now - start) / 5000)
+        bar.style.width = `${(p * 100).toFixed(1)}%`
+        txt.textContent = `Hold to Clear ${(5 - p * 5).toFixed(1)}s`
+        if (p >= 1) { start = 0; latched = false; bar.style.width = '0%'; txt.textContent = 'Cleared -> Click to Latch E-Stop'; return }
+        raf = requestAnimationFrame(step)
+      }
+      raf = requestAnimationFrame(step)
+    }
+    const up = () => { if (start) { start = 0; cancelAnimationFrame(raf); bar.style.width = '0%'; txt.textContent = 'E-Stop Latched · Hold 5.0s to Clear' } }
+    btn.addEventListener('pointerdown', down); btn.addEventListener('pointerup', up); btn.addEventListener('pointerleave', up)
+    return () => { cancelAnimationFrame(pRaf); cancelAnimationFrame(raf) }
+  })
+
+  taste.setup('telemetry-charts', (root) => {
+    const canvas = root.querySelector('canvas')
+    const btn = root.querySelector('[data-pause]')
+    const segs = root.querySelectorAll('.seg button')
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    let span = '1m', phase = 0, paused = false
+    if (reduced) { btn.hidden = true; drawClassicSdcCharts(canvas, span, 0); return }
+    drawClassicSdcCharts(canvas, span, phase)
+    segs.forEach((b) => b.addEventListener('click', () => {
+      segs.forEach((x) => x.classList.remove('on')); b.classList.add('on')
+      span = b.textContent.replace(' ', ''); drawClassicSdcCharts(canvas, span, phase)
+    }))
+    btn.addEventListener('click', () => { paused = !paused; btn.textContent = paused ? 'Play' : 'Pause' })
+    const ro = new ResizeObserver(() => drawClassicSdcCharts(canvas, span, phase))
+    ro.observe(canvas)
+    const id = setInterval(() => { if (!paused) { phase += 0.4; drawClassicSdcCharts(canvas, span, phase) } }, 500)
+    return () => { clearInterval(id); ro.disconnect() }
+  })
+
+  taste.setup('controller-config', (root) => {
+    root.querySelectorAll('.jb').forEach((b) => b.addEventListener('click', () => b.classList.toggle('on')))
+    const pds = root.querySelectorAll('.pd')
+    pds.forEach((d) => d.addEventListener('click', () => { pds.forEach((x) => x.classList.remove('on')); d.classList.add('on') }))
+  })
+
+  taste.setup('motion', (root) => {
+    const fill = root.querySelector('[data-m-fill]')
+    const lbl = root.querySelector('[data-m-elbl]')
+    const btn = root.querySelector('[data-m-pause]')
+    const pa = root.querySelector('[data-m-pa]')
+    const pc = root.querySelector('[data-m-pc]')
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) { btn.hidden = true; fill.style.width = '100%'; lbl.textContent = 'E-Stop Cleared -> Disabled'; return }
+    let t = 0, paused = false
+    btn.addEventListener('click', () => { paused = !paused; btn.textContent = paused ? 'Play' : 'Pause' })
+    const id = setInterval(() => {
+      if (paused) return
+      t = (t + 0.1) % 6.5
+      if (t <= 5.0) {
+        fill.style.width = `${(t / 5.0 * 100).toFixed(1)}%`
+        lbl.textContent = `Holding E-Stop Clear (${(5 - t).toFixed(1)}s left)`
+      } else {
+        fill.style.width = '100%'
+        lbl.textContent = 'E-Stop Cleared -> Disabled (0ms)'
+      }
+      const m = (t / 6.5) * 150
+      pa.style.width = `${Math.min(100, (m / 30) * 100)}%`
+      pc.style.width = `${Math.max(0, ((m - 30) / 120) * 100)}%`
+    }, 100)
+    return () => clearInterval(id)
+  })
+
+  taste.setup('application', (root) => {
+    const list = root.querySelectorAll('.sel-list button')
+    list.forEach((b) => b.addEventListener('click', () => { list.forEach((x) => x.classList.remove('on')); b.classList.add('on') }))
+    const arm = root.querySelector('.arm'), hold = root.querySelector('.hold'), led = root.querySelector('[data-app-led]')
+    arm.addEventListener('click', () => { arm.classList.add('on'); hold.classList.remove('on'); led.className = 'led a' })
+    hold.addEventListener('click', () => { hold.classList.add('on'); arm.classList.remove('on'); led.className = 'led' })
+  })
+</script>
+</body>
+</html>
